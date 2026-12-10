@@ -1040,19 +1040,6 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             }
         });
     });
-    row(ui, tl!("Interface style"), |ui| {
-        let mac = app.ui.mac_interface;
-        let name = |mac: bool| if mac { tl!("Mac") } else { tl!("Classic") };
-        egui::ComboBox::from_id_salt("opt_interface_style").selected_text(name(mac)).show_ui(ui, |ui| {
-            for (value, code) in [(false, "classic"), (true, "mac")] {
-                if ui.selectable_label(value == mac, name(value)).clicked() {
-                    let _ = app.run("ui.interfaceStyle", json!({"value": code}));
-                }
-            }
-        });
-    });
-    #[cfg(not(target_arch = "wasm32"))]
-    crate::personal::options(app, ui);
     row(ui, tl!("Interface theme"), |ui| {
         let cur = app.ui.theme;
         egui::ComboBox::from_id_salt("opt_theme").selected_text(tl!(cur.label())).show_ui(ui, |ui| {
@@ -1392,6 +1379,20 @@ fn options(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     }
     crate::reading::invitation_options(app, ui);
     time_zones(app, ui, &prefs);
+    // (Last, so that what stood on the page before keeps its place.)
+    row(ui, tl!("Interface style"), |ui| {
+        let mac = app.ui.mac_interface;
+        let name = |mac: bool| if mac { tl!("Mac") } else { tl!("Classic") };
+        egui::ComboBox::from_id_salt("opt_interface_style").selected_text(name(mac)).show_ui(ui, |ui| {
+            for (value, code) in [(false, "classic"), (true, "mac")] {
+                if ui.selectable_label(value == mac, name(value)).clicked() {
+                    let _ = app.run("ui.interfaceStyle", json!({"value": code}));
+                }
+            }
+        });
+    });
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::personal::options(app, ui);
 }
 
 /// The time zone the calendar is shown in, and a second one for its time bar, each with a label
