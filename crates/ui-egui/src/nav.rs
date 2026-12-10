@@ -744,6 +744,7 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     // Under Favorites a shared mailbox's folder says whose it is (#70), and so does one whose name
     // another account's folder has too (two Inboxes); in its tree, its name.
     let name = if key == "fav" { result_folder_label(&app.session.mailbox, f) } else { folder_name(f).to_string() };
+    let name = if Tokens::get(ui.ctx()).mac { crate::mac::folder_name(f, name) } else { name };
     let t = Tokens::get(ui.ctx());
     // An account whose Favorites are Outlook's has them changed in Outlook: nothing to do here.
     let from_outlook = mailcraft_engine::cmd::folder::favorites_from_server(&app.session, f.account);
@@ -1198,6 +1199,10 @@ fn sheet(painter: &Painter, r: Rect, t: &Tokens) {
 fn pane_top(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
     // The line along the pane's top, and a little air under it.
     ui.add_space(4.0);
+    // (The Mac style's pane has no button of its own to put it away.)
+    if t.mac {
+        return;
+    }
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
     let button = Rect::from_center_size(pos2(r.max.x - 14.0, r.center().y), vec2(20.0, 20.0));
     let resp = ui.interact(button, ui.scope_id().with("hide_pane"), Sense::click());
@@ -1250,12 +1255,15 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         // In the dark the pane and the list beside it are told apart by their own colours; on a
         // light window they are nearly one white, and a line parts them.
         .show_separator_line(t.pane_rule)
-        .frame(egui::Frame::NONE.fill(if app.translucent && t.mac { t.canvas.gamma_multiply(0.78) } else { t.canvas }));
+        .frame(
+            egui::Frame::NONE
+                .fill(if app.translucent && t.mac { t.canvas.gamma_multiply(0.9) } else { t.canvas })
+                .corner_radius(crate::mac::corners(app, ui.ctx(), [true, false, true, false])),
+        );
     let shown = panel.show(ui, |ui| {
         // (After the sheet: the pane's background would paint over the row.)
         sheet(ui.painter(), ui.max_rect(), &t);
         if t.mac {
-            crate::mac::sidebar_foot(app, ui);
             if app.integrated_titlebar || crate::mac::own_chrome(app) {
                 ui.add_space(crate::chrome::MAC_TITLE_BAR);
             }

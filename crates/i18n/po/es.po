@@ -8900,6 +8900,11 @@ msgid "Include the original message when replying"
 msgstr "Incluir el mensaje original al responder"
 
 #. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Incoming"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Incoming mail (IMAP)"
@@ -16884,7 +16889,7 @@ msgid "Scripts and agents"
 msgstr "Scripts y agentes"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Search"
 msgstr "Buscar"
@@ -17634,6 +17639,11 @@ msgstr "Se envió '{subject}' sin confirmación de entrega: una cuenta JMAP toda
 #, fuzzy
 msgid "Sent Items"
 msgstr "Elementos enviados"
+
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Sent Mail"
+msgstr ""
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -24490,6 +24500,11 @@ msgid "Want to be one? Sign up in #11"
 msgstr "¿Quiere serlo? Apúntese en #11"
 
 #. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Wastebasket"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Website"
@@ -25043,8 +25058,8 @@ msgstr "Categoría amarilla"
 msgid "Yes"
 msgstr "Sí"
 
-#. android, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt crates/time/src/lib.rs
+#. android, interface, name
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt crates/time/src/lib.rs crates/ui-egui/src/dates.rs
 #, fuzzy
 msgid "Yesterday"
 msgstr "Ayer"

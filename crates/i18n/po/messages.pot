@@ -7388,6 +7388,11 @@ msgid "Include the original message when replying"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Incoming"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Incoming mail (IMAP)"
 msgstr ""
@@ -14007,7 +14012,7 @@ msgid "Scripts and agents"
 msgstr ""
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/search_server.rs crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/advanced_search.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 msgid "Search"
 msgstr ""
 
@@ -14626,6 +14631,11 @@ msgstr ""
 #. name
 #: crates/model/src/mailbox.rs
 msgid "Sent Items"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Sent Mail"
 msgstr ""
 
 #. interface
@@ -20331,6 +20341,11 @@ msgid "Want to be one? Sign up in #11"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Wastebasket"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/signatures.rs
 msgid "Website"
 msgstr ""
@@ -20788,8 +20803,8 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#. android, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt crates/time/src/lib.rs
+#. android, interface, name
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt crates/time/src/lib.rs crates/ui-egui/src/dates.rs
 msgid "Yesterday"
 msgstr ""
 

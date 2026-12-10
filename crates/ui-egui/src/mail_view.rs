@@ -132,7 +132,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui));
         return;
     }
-    let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, t.border));
+    let frame = egui::Frame::NONE.fill(t.surface).stroke(Stroke::new(1.0, if mac { t.rule } else { t.border }));
     if pane == Pane::Bottom {
         let max = (ui.available_height() - 140.0).max(160.0);
         let h = if app.ui.list_height > 0.0 { app.ui.list_height } else { (ui.available_height() * 0.42).clamp(140.0, 520.0) };
@@ -162,7 +162,8 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             .show(ui, |ui| list(app, ui));
         app.ui.list_width = shown.response.rect.width();
     }
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+    let radius = crate::mac::corners(app, ui.ctx(), [false, false, false, true]);
+    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface).corner_radius(radius)).show(ui, |ui| {
         if mac && pane == Pane::Right {
             crate::mac::toolbar(app, ui);
         }
@@ -195,6 +196,11 @@ fn splitter_asked(ui: &Ui, id: egui::Id) -> bool {
 /// capitals and 15 under the preview's), 13 more for each further line, 57 with none. It depends
 /// on nothing but the number of preview lines, so where a row is can be worked out without
 /// laying out the rows before it.
+/// The preview lines a row has: the Mac style's list shows two where one is asked for.
+fn shown_preview_lines(asked: u8, mac: bool) -> u8 {
+    if mac && asked == 1 { 2 } else { asked.min(3) }
+}
+
 fn row_height(preview_lines: u8) -> f32 {
     match preview_lines.min(3) {
         0 => ROW_H - PREVIEW_FIRST,
@@ -679,7 +685,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     let rows = app.session.rows();
     let one_line = app.session.prefs.one_line || in_columns;
     // The rows of a search on the server keep the height the preview lines ask for.
-    let server_h = if in_columns { ONE_LINE_H } else { row_height(app.session.prefs.preview_lines) };
+    let server_h = if in_columns { ONE_LINE_H } else { row_height(shown_preview_lines(app.session.prefs.preview_lines, t.mac)) };
     let row_h = if one_line { ONE_LINE_H } else { server_h };
     let row_h = row_h - row_tightening(app.session.prefs.tight_spacing, t.dense, one_line);
     // Below the local results of a search: More results on the server, and what came (R6.2).
@@ -724,12 +730,16 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     // Where each row starts: rows are the same height, group headings add theirs. With View ›
     // Shade Alternate Rows, which of them wear the band: every other one, the first under each
     // heading plain (#1657).
+    // The Mac style's list has no headings over the dates (a folded group keeps its own: it is
+    // the only way back to it).
+    let by_date = t.mac && app.session.view.sort == SortBy::Date;
+    let headed = |row: &Row| row.group.is_some() && !(by_date && !row.category && row.folded.is_none());
     let mut tops = Vec::with_capacity(rows.len());
     let mut shaded = Vec::with_capacity(rows.len());
     let mut y = 0.0f32;
     let mut nth = 0usize;
     for row in rows.iter() {
-        if row.group.is_some() {
+        if headed(row) {
             y += GROUP_H;
             nth = 0;
         }
@@ -789,7 +799,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             && let Some(i) = rows.iter().position(|r| Some((r.id, r.copy)) == focus)
             && let (Some(top), Some(row)) = (tops.get(i).copied(), rows.get(i))
         {
-            let above = if row.group.is_some() { GROUP_H } else { 0.0 };
+            let above = if headed(row) { GROUP_H } else { 0.0 };
             let below = if row.folded.is_some() { 0.0 } else { row_h };
             let rect = Rect::from_min_max(pos2(origin.x, origin.y + top - above), pos2(origin.x + width, origin.y + top + below));
             ui.scroll_to_rect(rect, centered.then_some(egui::Align::Center));
@@ -808,7 +818,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             if top - GROUP_H > viewport.max.y {
                 break;
             }
-            if let Some(group) = &row.group {
+            if let Some(group) = row.group.as_ref().filter(|_| headed(row)) {
                 // Text on the list itself: no bar, no box.
                 let gr = Rect::from_min_max(pos2(origin.x + ROW_INSET, origin.y + top - GROUP_H), pos2(origin.x + width, origin.y + top));
                 group_heading(app, ui, row, group, gr, &drawn, focus, &t);
@@ -1121,7 +1131,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let line2 = if one { rect.center().y } else { rect.min.y + SUBJECT_Y };
     // With tighter spacing a row's lines move up by half of what it gave up (`view.density`), and
     // in a dense look by half of what that takes too.
-    let lines = if one { 0 } else { app.session.prefs.preview_lines.min(3) };
+    let lines = if one { 0 } else { shown_preview_lines(app.session.prefs.preview_lines, t.mac) };
     let said = (lines > 0).then(|| preview(ui, &m, usize::from(lines) * 200, |m, n| mailcraft_engine::list::row_preview(&app.session, m, n)));
     // A message with nothing to preview (one not downloaded yet) has its two lines in the middle
     // of its row, not at the top with the preview's room left blank under them: that blank looked
@@ -1215,13 +1225,16 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // Where mail of several accounts is listed together, its account's colour (#893): painted below.
     let stripe_color = account_stripe(&app.session, &m);
     let corner = f32::from(t.control_radius);
-    if let Some(tint) = layers.flag {
+    // (The Mac style tints no flagged row: its flag says so.)
+    if let Some(tint) = layers.flag.filter(|_| !t.mac) {
         p.rect_filled(card, corner, tint);
         if !selected {
             app.hit.add("messageFlagShade", row.id, body);
         }
     }
-    if let Some(fill) = layers.selection {
+    if t.mac && selected {
+        p.rect_filled(card, corner, t.mac_pick_fill());
+    } else if let Some(fill) = layers.selection {
         p.rect_filled(card, corner, fill);
         let edge = if focus { t.selection_edge } else { t.selection_edge_unfocused };
         if t.row_bar {
@@ -1234,10 +1247,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             p.rect_stroke(card, corner, Stroke::new(1.0, edge), egui::StrokeKind::Inside);
         }
     }
-    if let Some(pointer) = layers.hover {
+    if let Some(pointer) = layers.hover.filter(|_| !(t.mac && selected)) {
         p.rect_filled(card, corner, pointer);
     }
-    let under = layers.under();
+    let under = if t.mac && selected { t.mac_pick_fill() } else { layers.under() };
     // Past its due date, its text is red.
     let overdue = follow_up == FollowUp::Overdue;
     if overdue {
@@ -1293,29 +1306,33 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             }
         }
     } else {
-        row_lines(
-            app,
-            ui,
-            m.clone(),
-            row,
-            rect,
-            &LineLook {
-                unread,
-                overdue,
-                one,
-                line1,
-                line2,
-                flagged,
-                flag_target,
-                delete_rect,
-                quick: &quick,
-                preview_lines: lines,
-                said,
-                nothing_said,
-                row_bottom,
-                under,
-            },
-        );
+        let ink = if t.mac && selected { t.mac_picked() } else { t };
+        let ctx = ui.ctx().clone();
+        Tokens::scoped(&ctx, ink, || {
+            row_lines(
+                app,
+                ui,
+                m.clone(),
+                row,
+                rect,
+                &LineLook {
+                    unread,
+                    overdue,
+                    one,
+                    line1,
+                    line2,
+                    flagged,
+                    flag_target,
+                    delete_rect,
+                    quick: &quick,
+                    preview_lines: lines,
+                    said,
+                    nothing_said,
+                    row_bottom,
+                    under,
+                },
+            );
+        });
     }
 
     // Quick actions over the row under the pointer.
@@ -1441,9 +1458,10 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let flag_mark = Rect::from_center_size(flag_target.center(), vec2(12.0, 12.0));
     let sender_line_end = if m.flag == FlagStatus::None { time_end } else { time_end.min(flag_mark.min.x - 2.0) };
     let mut x = sender_line_end;
-    let date =
-        crate::dates::list_label(mailcraft_engine::list::when(&m), app.session.now(), app.session.offset_at(m.date), app.session.prefs.twelve_hour);
+    let label = if t.mac { crate::dates::mac_list_label } else { crate::dates::list_label };
+    let date = label(mailcraft_engine::list::when(&m), app.session.now(), app.session.offset_at(m.date), app.session.prefs.twelve_hour);
     let (date_font, date_color) = match (unread, overdue) {
+        _ if t.mac => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text_dim }),
         (true, false) => (semibold(LIST_TEXT), t.text),
         (true, true) => (semibold(LIST_TEXT), ink(t.overdue)),
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
@@ -1502,7 +1520,9 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     if let Some(meeting) = meeting {
         marker(meeting, t.icon);
     }
-    if files {
+    // (The Mac style has the clip under the date.)
+    let clip_below = files && t.mac && !one;
+    if files && !clip_below {
         marker("attach", t.text_dim);
     }
     match m.importance {
@@ -1630,7 +1650,12 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         subject_end = subject_end.min(sx - 6.0);
     }
     let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
+    if clip_below {
+        icons::paint(p, Rect::from_center_size(pos2(time_end - 6.0, line2), vec2(12.0, 12.0)), "attach", t.text_dim, t.accent);
+        subject_end = subject_end.min(time_end - 18.0);
+    }
     let (sfont, scolor) = match (unread, overdue) {
+        _ if t.mac => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
         (true, false) => (semibold(LIST_TEXT), t.text),
         (true, true) => (semibold(LIST_TEXT), ink(t.overdue)),
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),

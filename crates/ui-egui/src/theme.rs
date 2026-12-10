@@ -513,6 +513,18 @@ impl Tokens {
             mac: false,
         }
     }
+    /// The ink of a picked row of the Mac style's list: white on a full blue.
+    pub fn mac_picked(self) -> Tokens {
+        let white = Color32::WHITE;
+        let soft = c(0xDC, 0xE8, 0xFF);
+        Tokens { text: white, text_dim: soft, icon: white, accent: white, accent_text: white, overdue: white, red: white, ..self }
+    }
+
+    /// The blue under a picked row of the Mac style's list.
+    pub fn mac_pick_fill(self) -> Color32 {
+        if self.dark { c(0x0A, 0x55, 0xC4) } else { c(0x0A, 0x62, 0xD8) }
+    }
+
     /// The Mac interface style over a palette of ours: neutral greys, a grey selection, no
     /// accent edges. With High Contrast only the layout changes, and the colours are kept.
     pub fn mac_style(base: Tokens) -> Tokens {
@@ -521,7 +533,7 @@ impl Tokens {
         }
         let dark = base.dark;
         let pick = |light: Color32, night: Color32| if dark { night } else { light };
-        let sidebar = pick(c(0xEA, 0xE8, 0xEB), c(0x2B, 0x29, 0x2E));
+        let sidebar = pick(c(0xEC, 0xE7, 0xEC), c(0x2B, 0x29, 0x2E));
         let surface = pick(Color32::WHITE, c(0x23, 0x21, 0x26));
         let bar = pick(Color32::WHITE, c(0x2E, 0x2C, 0x31));
         let selected = pick(c(0xDB, 0xDA, 0xDC), c(0x47, 0x45, 0x4B));

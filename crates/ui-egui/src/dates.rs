@@ -133,6 +133,19 @@ pub fn list_label(ts: Timestamp, now: Timestamp, offset_minutes: i32, twelve_hou
     date::list_label(&dated(), day(t.date), t.hour, t.minute, days_ago, t.date.year == n.date.year, twelve_hour)
 }
 
+/// A row's date in the Mac style: today's time, "Yesterday", else the date in figures.
+pub(crate) fn mac_list_label(ts: Timestamp, now: Timestamp, offset_minutes: i32, twelve_hour: bool) -> String {
+    let (t, n) = (DateTime::from_timestamp(ts, offset_minutes), DateTime::from_timestamp(now, offset_minutes));
+    match t.date.days_until(n.date) {
+        0 => clock(t, twelve_hour),
+        1 => tl!("Yesterday").to_string(),
+        _ => {
+            let (d, m, y) = (t.date.day, t.date.month, t.date.year.rem_euclid(100));
+            if crate::i18n::current() == crate::i18n::Lang::English { format!("{m:02}/{d:02}/{y:02}") } else { format!("{d:02}/{m:02}/{y:02}") }
+        }
+    }
+}
+
 /// The date line of an open message: `Sun 10/11/2026 9:30 AM`.
 pub fn header_label(ts: Timestamp, offset_minutes: i32, twelve_hour: bool) -> String {
     let t = DateTime::from_timestamp(ts, offset_minutes);

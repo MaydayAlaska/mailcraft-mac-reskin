@@ -110,6 +110,11 @@ pub(crate) fn window_chrome(app: &mut MailApp, ctx: &egui::Context) {
     if maximized {
         return;
     }
+    if app.translucent {
+        let line = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("mac_outline")));
+        let edge = Stroke::new(1.0, Color32::from_black_alpha(45));
+        line.rect_stroke(screen, f32::from(CORNER), edge, egui::StrokeKind::Inside);
+    }
     let Some(p) = ctx.input(|i| i.pointer.hover_pos()) else { return };
     use egui::viewport::ResizeDirection as Edge;
     const GRIP: f32 = 5.0;
@@ -152,67 +157,98 @@ fn button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str, ena
     resp.on_hover_text(tip)
 }
 
+/// The Mac style's own words for the standard folders, in a language other than English. A folder
+/// the owner named keeps its name.
+pub(crate) fn folder_name(f: &mailcraft_model::Folder, shown: String) -> String {
+    use mailcraft_model::FolderKind as Kind;
+    if crate::i18n::current() == crate::i18n::Lang::English || shown == f.name {
+        return shown;
+    }
+    match f.kind {
+        Kind::Inbox => tl!("Incoming").to_string(),
+        Kind::Sent => tl!("Sent Mail").to_string(),
+        Kind::Deleted => tl!("Wastebasket").to_string(),
+        _ => shown,
+    }
+}
+
 /// The toolbar: what is done with a message, where to move it, and the search box.
 pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    egui::Panel::top("mac_toolbar").exact_size(BAR_H).show_separator_line(false).frame(egui::Frame::NONE.fill(t.title_bar)).show(ui, |ui| {
-        let r = ui.max_rect();
-        drags_window(app, ui, r, "mac_toolbar_drag");
-        ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
-        let search_w = (r.width() * 0.3).clamp(SEARCH_MIN, SEARCH_MAX).min((r.width() - 16.0).max(0.0));
-        let search = Rect::from_min_size(pos2(r.max.x - 10.0 - search_w, r.center().y - 14.0), vec2(search_w, 28.0));
-        let limit = search.min.x - 8.0;
-        let mut x = r.min.x + 10.0;
-        // (icon, tooltip, command, gap before it). Buttons that don't fit are left out.
-        let buttons = [
-            ("mail", tl!("Unread/Read"), "mail.toggleRead", 0.0),
-            ("newMail", tl!("New Email"), "mail.new", 4.0),
-            ("archive", tl!("Archive"), "mail.archive", 20.0),
-            ("delete", tl!("Delete"), "mail.delete", 0.0),
-            ("junk", tl!("Junk"), "mail.junk", 0.0),
-            ("reply", tl!("Reply"), "mail.reply", 20.0),
-            ("replyAll", tl!("Reply All"), "mail.replyAll", 0.0),
-            ("forward", tl!("Forward"), "mail.forward", 0.0),
-            ("flag", tl!("Flag for follow-up"), "mail.toggleFlag", 12.0),
-        ];
-        for (icon, tip, command, gap) in buttons {
-            x += gap;
-            if x + BUTTON.x > limit {
-                return crate::chrome::search_box(app, ui, search);
+    let radius = corners(app, ui.ctx(), [false, true, false, false]);
+    egui::Panel::top("mac_toolbar")
+        .exact_size(BAR_H)
+        .show_separator_line(false)
+        .frame(egui::Frame::NONE.fill(t.title_bar).corner_radius(radius))
+        .show(ui, |ui| {
+            let r = ui.max_rect();
+            drags_window(app, ui, r, "mac_toolbar_drag");
+            ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
+            let search_w = (r.width() * 0.3).clamp(SEARCH_MIN, SEARCH_MAX).min((r.width() - 16.0).max(0.0));
+            let search = Rect::from_min_size(pos2(r.max.x - 10.0 - search_w, r.center().y - 14.0), vec2(search_w, 28.0));
+            let limit = search.min.x - 8.0;
+            let mut x = r.min.x + 10.0;
+            // (icon, tooltip, command, gap before it). Buttons that don't fit are left out.
+            let buttons = [
+                ("mail", tl!("Unread/Read"), "mail.toggleRead", 0.0),
+                ("compose", tl!("New Email"), "mail.new", 4.0),
+                ("archive", tl!("Archive"), "mail.archive", 20.0),
+                ("delete", tl!("Delete"), "mail.delete", 0.0),
+                ("junk", tl!("Junk"), "mail.junk", 0.0),
+                ("reply", tl!("Reply"), "mail.reply", 20.0),
+                ("replyAll", tl!("Reply All"), "mail.replyAll", 0.0),
+                ("forward", tl!("Forward"), "mail.forward", 0.0),
+                ("flag", tl!("Flag for follow-up"), "mail.toggleFlag", 12.0),
+            ];
+            for (icon, tip, command, gap) in buttons {
+                x += gap;
+                if x + BUTTON.x > limit {
+                    return crate::chrome::search_box(app, ui, search);
+                }
+                let at = Rect::from_min_size(pos2(x, r.center().y - BUTTON.y / 2.0), BUTTON);
+                let enabled = app.enabled(command);
+                // A hairline in the middle of the room between two groups.
+                if gap >= 12.0 {
+                    let at = x - gap / 2.0;
+                    ui.painter().line_segment([pos2(at, r.center().y - 9.0), pos2(at, r.center().y + 9.0)], Stroke::new(1.0, t.border));
+                }
+                // The flag in its own orange.
+                let ink = if icon == "flag" { Tokens { icon: Color32::from_rgb(0xF2, 0x8C, 0x1B), ..t } } else { t };
+                let ctx = ui.ctx().clone();
+                let pressed = Tokens::scoped(&ctx, ink, || button(app, ui, at, icon, tip, enabled, command).clicked());
+                if pressed {
+                    let _ = app.run(command, json!({}));
+                }
+                x += BUTTON.x + 2.0;
             }
-            let at = Rect::from_min_size(pos2(x, r.center().y - BUTTON.y / 2.0), BUTTON);
-            let enabled = app.enabled(command);
-            if button(app, ui, at, icon, tip, enabled, command).clicked() {
-                let _ = app.run(command, json!({}));
+            if x + 18.0 <= limit {
+                let at = Rect::from_min_size(pos2(x - 2.0, r.center().y - BUTTON.y / 2.0), vec2(18.0, BUTTON.y));
+                let enabled = app.enabled("mail.toggleFlag");
+                let more = button(app, ui, at, "dropdown", tl!("Follow Up"), enabled, "mac.followUp");
+                if enabled {
+                    egui::Popup::menu(&more).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::FollowUp));
+                }
+                x += 26.0;
             }
-            x += BUTTON.x + 2.0;
-        }
-        if x + 18.0 <= limit {
-            let at = Rect::from_min_size(pos2(x - 2.0, r.center().y - BUTTON.y / 2.0), vec2(18.0, BUTTON.y));
-            let enabled = app.enabled("mail.toggleFlag");
-            let more = button(app, ui, at, "dropdown", tl!("Follow Up"), enabled, "mac.followUp");
-            if enabled {
-                egui::Popup::menu(&more).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::FollowUp));
+            if x + MOVE_W <= limit {
+                let at = Rect::from_min_size(pos2(x, r.center().y - 14.0), vec2(MOVE_W, 28.0));
+                let enabled = app.enabled("mail.move");
+                let resp = ui.interact(at, ui.scope_id().with("mac_move"), if enabled { Sense::click() } else { Sense::hover() });
+                app.hit.add("macToolbar", ribbon::hit_id("mac.move"), at);
+                let fill = if enabled && resp.hovered() { t.hover } else { t.input };
+                ui.painter().rect(at, 6.0, fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+                let ink = if enabled { t.icon } else { t.text_disabled };
+                icons::paint(ui.painter(), Rect::from_center_size(pos2(at.min.x + 16.0, at.center().y), vec2(16.0, 16.0)), "folder", ink, ink);
+                paint_clipped(ui.painter(), pos2(at.min.x + 30.0, at.center().y), MOVE_W - 36.0, tl!("Move to…"), regular(12.5), ink);
+                if enabled {
+                    let config = egui::containers::menu::MenuConfig::default().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+                    egui::Popup::menu(&resp)
+                        .close_behavior(config.close_behavior)
+                        .show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::MoveMessages));
+                }
             }
-            x += 26.0;
-        }
-        if x + MOVE_W <= limit {
-            let at = Rect::from_min_size(pos2(x, r.center().y - 14.0), vec2(MOVE_W, 28.0));
-            let enabled = app.enabled("mail.move");
-            let resp = ui.interact(at, ui.scope_id().with("mac_move"), if enabled { Sense::click() } else { Sense::hover() });
-            app.hit.add("macToolbar", ribbon::hit_id("mac.move"), at);
-            let fill = if enabled && resp.hovered() { t.hover } else { t.input };
-            ui.painter().rect(at, 6.0, fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-            let ink = if enabled { t.icon } else { t.text_disabled };
-            icons::paint(ui.painter(), Rect::from_center_size(pos2(at.min.x + 16.0, at.center().y), vec2(16.0, 16.0)), "folder", ink, ink);
-            paint_clipped(ui.painter(), pos2(at.min.x + 30.0, at.center().y), MOVE_W - 36.0, tl!("Move to…"), regular(12.5), ink);
-            if enabled {
-                let config = egui::containers::menu::MenuConfig::default().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
-                egui::Popup::menu(&resp).close_behavior(config.close_behavior).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::MoveMessages));
-            }
-        }
-        crate::chrome::search_box(app, ui, search);
-    });
+            crate::chrome::search_box(app, ui, search);
+        });
 }
 
 /// Over the message list: the folder in view and its account, how much is in it, and the button
@@ -280,31 +316,35 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
         ] {
             crate::widgets::mi_check(ui, app, label, on, "view.readingPane", json!({"value": value}));
         }
+        ui.separator();
+        crate::widgets::mi(ui, app, "Send/Receive All Folders", "ui.sync", json!({}));
+        crate::widgets::mi(ui, app, "Calendar", "view.calendar", json!({}));
+        crate::widgets::mi(ui, app, "People", "view.people", json!({}));
+        crate::widgets::mi(ui, app, "Tasks", "view.tasks", json!({}));
+        crate::widgets::mi(ui, app, "Options", "ui.backstage", json!({"value": true, "page": "options"}));
     });
 }
 
-/// At the foot of the sidebar: Send/Receive, the other modules, and Options.
-pub(crate) fn sidebar_foot(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
-    egui::Panel::bottom("mac_foot").exact_size(40.0).show_separator_line(false).frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
-        let r = ui.max_rect();
-        let buttons = [
-            ("sync", tl!("Send/Receive All Folders"), "ui.sync"),
-            ("calendar", tl!("Calendar"), "view.calendar"),
-            ("people", tl!("People"), "view.people"),
-            ("tasks", tl!("Tasks"), "view.tasks"),
-            ("more", tl!("Options"), "ui.backstage"),
-        ];
-        let pitch = (r.width() - 12.0) / buttons.len() as f32;
-        for (n, (icon, tip, command)) in buttons.into_iter().enumerate() {
-            let center = pos2(r.min.x + 6.0 + pitch * (n as f32 + 0.5), r.center().y);
-            let at = Rect::from_center_size(center, vec2(pitch.min(BUTTON.x), BUTTON.y));
-            if button(app, ui, at, icon, tip, true, command).clicked() {
-                let params = if command == "ui.backstage" { json!({"value": true, "page": "options"}) } else { json!({}) };
-                let _ = app.run(command, params);
-            }
-        }
-    });
+/// The bottom corners of a bar along the window's foot.
+pub(crate) fn foot_corners(app: &MailApp, ctx: &egui::Context) -> egui::CornerRadius {
+    let r = corners(app, ctx, [true, true, false, false]).nw;
+    egui::CornerRadius { nw: 0, ne: 0, sw: r, se: r }
+}
+
+/// How round the see-through window's corners are: what Blur my Shell rounds its blur by as shipped.
+const CORNER: u8 = 14;
+
+/// The corners a pane at the window's edge rounds off, `[nw, ne, sw, se]` saying which of the
+/// window's it holds. Square in a window that isn't see-through or fills the screen.
+pub(crate) fn corners(app: &MailApp, ctx: &egui::Context, [nw, ne, sw, se]: [bool; 4]) -> egui::CornerRadius {
+    let (maximized, full) = ctx.input(|i| (i.viewport().maximized.unwrap_or(false), i.viewport().fullscreen.unwrap_or(false)));
+    if !app.translucent || !in_use(app) || maximized || full {
+        return egui::CornerRadius::ZERO;
+    }
+    let at = |held: bool| if held { CORNER } else { 0 };
+    // (A bar along the window's foot holds the bottom corners itself.)
+    let foot = !has_news(app, ctx);
+    egui::CornerRadius { nw: at(nw), ne: at(ne), sw: at(sw && foot), se: at(se && foot) }
 }
 
 fn formatting_id() -> egui::Id {
