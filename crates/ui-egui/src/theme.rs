@@ -293,6 +293,8 @@ pub struct Tokens {
     /// A selected row of the message list is marked by a bar in the accent down its left edge
     /// instead of an outline round it (#1203).
     pub row_bar: bool,
+    /// The Mac interface style: see [`crate::mac`].
+    pub mac: bool,
 }
 
 impl Tokens {
@@ -400,6 +402,7 @@ impl Tokens {
             tab_caps: false,
             file_tab_fill: false,
             row_bar: false,
+            mac: false,
         }
     }
     /// The dark palette: neutral greys, window to folder pane to list to ribbon, as in the other
@@ -507,8 +510,48 @@ impl Tokens {
             tab_caps: false,
             file_tab_fill: false,
             row_bar: false,
+            mac: false,
         }
     }
+    /// The Mac interface style over a palette of ours: neutral greys, a grey selection, no
+    /// accent edges. With High Contrast only the layout changes, and the colours are kept.
+    pub fn mac_style(base: Tokens) -> Tokens {
+        if base.high_contrast {
+            return Tokens { mac: true, ..base };
+        }
+        let dark = base.dark;
+        let pick = |light: Color32, night: Color32| if dark { night } else { light };
+        let sidebar = pick(c(0xEA, 0xE8, 0xEB), c(0x2B, 0x29, 0x2E));
+        let surface = pick(Color32::WHITE, c(0x23, 0x21, 0x26));
+        let bar = pick(Color32::WHITE, c(0x2E, 0x2C, 0x31));
+        let selected = pick(c(0xDB, 0xDA, 0xDC), c(0x47, 0x45, 0x4B));
+        let line = pick(c(0xE0, 0xDF, 0xE2), c(0x14, 0x13, 0x16));
+        let rule = pick(c(0xE4, 0xE4, 0xE6), c(0x3B, 0x39, 0x3F));
+        Tokens {
+            mac: true,
+            title_bar: bar,
+            canvas: sidebar,
+            panel: sidebar,
+            status_bar: sidebar,
+            lane: surface,
+            surface,
+            border: line,
+            border_faint: rule,
+            rule,
+            selection: selected,
+            selection_unfocused: selected,
+            selection_edge: Color32::TRANSPARENT,
+            selection_edge_unfocused: base.selection_edge_unfocused,
+            accent_soft: pick(c(0xD3, 0xD1, 0xD5), c(0x45, 0x43, 0x49)),
+            accent_soft_text: base.text,
+            hover_nav: pick(c(0xDF, 0xDD, 0xE1), c(0x36, 0x34, 0x39)),
+            pill_quiet: pick(c(0xDC, 0xDA, 0xDF), c(0x3B, 0x39, 0x40)),
+            field_edge: line,
+            pane_rule: true,
+            ..base
+        }
+    }
+
     /// The tokens in force: the palette last installed in `ctx` ([`apply`]), its dark half or its
     /// light half by the theme egui is on; the built-in palette before any is installed.
     pub fn get(ctx: &egui::Context) -> Tokens {
@@ -667,12 +710,17 @@ pub struct ThemeChoice {
     pub high_contrast: bool,
     /// The greys of the dark theme (#1384).
     pub dark_style: DarkStyle,
+    /// The Mac interface style ([`Tokens::mac_style`]).
+    pub mac: bool,
 }
 
 impl ThemeChoice {
     /// The palette this choice shows: Classic Light has a light half of its own (#1203).
     pub fn palette(&self) -> Palette {
         let palette = Palette::for_choice(self.accent, self.custom, self.high_contrast, self.dark_style);
+        if self.mac {
+            return Palette { light: Tokens::mac_style(palette.light), dark: Tokens::mac_style(palette.dark) };
+        }
         match self.appearance {
             Appearance::ClassicLight => Palette { light: Tokens::build_classic(self.accent, self.custom, self.high_contrast), ..palette },
             Appearance::Light | Appearance::Dark | Appearance::System => palette,

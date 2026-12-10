@@ -66,6 +66,15 @@ fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
     let end = r.max.x - 12.0;
+    // The Mac style: "To:", and what is typed right after it.
+    let said;
+    let (label, label_width) = if t.mac {
+        said = format!("{label}:");
+        let w = ui.painter().layout_no_wrap(said.clone(), regular(12.0), t.text_dim).size().x + 8.0;
+        (said.as_str(), w)
+    } else {
+        (label, label_width)
+    };
     let start = (r.min.x + 16.0 + label_width).min(end);
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (start - r.min.x - 24.0).max(0.0), label, regular(12.0), t.text_dim);
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
@@ -281,7 +290,16 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
 
     // In the reading pane, what this is and the actions; a window of its own has them in its
     // ribbon, and Send beside the lines, as a message's window has it (#286).
-    if window.is_none() {
+    if t.mac {
+        let state = if c.dirty {
+            tl!("Not saved")
+        } else if c.draft {
+            tl!("Saved to Drafts")
+        } else {
+            ""
+        };
+        crate::mac::compose_bar(app, ui, window, c.dirty || !c.draft, state);
+    } else if window.is_none() {
         action_bar(app, ui, &c, window);
     }
     // A message that just opened has the keyboard: To for a new one, the body for a reply. Not
@@ -298,7 +316,7 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
     }
     let focus_to = c.to.is_empty() && (fresh || requested_to);
 
-    if window.is_some() {
+    if window.is_some() && !t.mac {
         ui.horizontal_top(|ui| {
             send_beside(app, ui);
             ui.vertical(|ui| header(app, ui, &c, focus_to));

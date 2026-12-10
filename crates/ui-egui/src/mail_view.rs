@@ -122,6 +122,11 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     // The reading pane's message being written (#286): one in a window of its own isn't here.
     let composing = crate::windows::compose_window::pane_compose(app).is_some_and(|c| app.session.compose_id() == Some(c));
     let pane = app.session.view.reading_pane;
+    // The Mac toolbar stands over the reading pane; with that elsewhere, over the list too.
+    let mac = t.mac;
+    if mac && (pane != Pane::Right) {
+        crate::mac::toolbar(app, ui);
+    }
     // The list takes the whole width when the reading pane is off, unless a message is being written.
     if pane == Pane::Off && !composing {
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| list(app, ui));
@@ -158,6 +163,9 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         app.ui.list_width = shown.response.rect.width();
     }
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {
+        if mac && pane == Pane::Right {
+            crate::mac::toolbar(app, ui);
+        }
         if composing {
             // Each message being written has fields of its own (#286): two never share a caret.
             let compose = app.session.compose_id();
@@ -464,7 +472,7 @@ fn paint_direction(p: &egui::Painter, c: egui::Pos2, up: bool, color: Color32) {
 /// How much of the list's right edge its scroll bar keeps for itself: the lane, or nothing where
 /// scroll bars float over what they scroll ([`MailApp::overlay_scroll_bars`]).
 fn lane_width(app: &MailApp) -> f32 {
-    if app.overlay_scroll_bars { 0.0 } else { SCROLL_LANE }
+    if app.overlay_scroll_bars || app.ui.mac_interface { 0.0 } else { SCROLL_LANE }
 }
 
 /// The list's scroll bar: a slim rounded handle that is always there while the list is longer
@@ -603,7 +611,11 @@ fn search_bar(app: &mut MailApp, ui: &mut Ui, found: usize) {
 
 fn list(app: &mut MailApp, ui: &mut Ui) {
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-    list_header(app, ui);
+    if Tokens::get(ui.ctx()).mac {
+        crate::mac::list_header(app, ui);
+    } else {
+        list_header(app, ui);
+    }
     // Gmail's categories, when they are tabs above a Gmail Inbox's list (#911).
     crate::gmail_tabs::row(app, ui);
     list_notices(app, ui);
@@ -675,7 +687,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     let local: std::collections::HashSet<Id> =
         if searching { rows.iter().flat_map(|r| r.members.iter().copied()).collect() } else { Default::default() };
     let below = if searching { server_rows::height(app, &local, server_h) } else { 0.0 };
-    let overlay = app.overlay_scroll_bars;
+    let overlay = app.overlay_scroll_bars || app.ui.mac_interface;
     let lane_w = lane_width(app);
     let swipe_scope = crate::swipe::Scope { opening: app.session.openings(), folder: app.session.view.folder, list: ui.scope_id() };
     if rows.is_empty() {
@@ -1150,7 +1162,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let over = ui.rect_contains_pointer(rect) && egui::DragAndDrop::payload::<MessageDrag>(ui.ctx()).is_none();
     // Wide enough to hit without aiming, a gap between them, and short enough to stay off the
     // time on the subject's line.
-    let quick_inset = if app.overlay_scroll_bars { OVERLAY_SCROLL_INSET } else { 0.0 };
+    let quick_inset = if app.overlay_scroll_bars || app.ui.mac_interface { OVERLAY_SCROLL_INSET } else { 0.0 };
     let flag_target = Rect::from_center_size(pos2(rect.max.x - quick_inset - QUICK_TARGET.x / 2.0, line1), QUICK_TARGET);
     let delete_rect = flag_target.translate(vec2(-(QUICK_TARGET.x + QUICK_GAP), 0.0));
     let flagged = m.flag == FlagStatus::Flagged;
@@ -1193,7 +1205,13 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     // through the selection rather than being replaced by it; the pointer's shade goes over the
     // tint of a row that is not selected.
     // (With a bar in the accent instead of the outline, #1203, the card runs to the list's edge.)
-    let card = if t.row_bar { body.shrink2(vec2(0.0, 1.0)) } else { body.shrink2(vec2(4.0, 1.0)) };
+    let card = if t.row_bar {
+        body.shrink2(vec2(0.0, 1.0))
+    } else if t.mac {
+        body.shrink2(vec2(8.0, 0.0))
+    } else {
+        body.shrink2(vec2(4.0, 1.0))
+    };
     // Where mail of several accounts is listed together, its account's colour (#893): painted below.
     let stripe_color = account_stripe(&app.session, &m);
     let corner = f32::from(t.control_radius);
@@ -1416,7 +1434,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let left = rect.min.x + text_left + if pictured { 2.0 * AVATAR_RADIUS + AVATAR_GAP } else { 0.0 };
     // Where the time ends, and where the text of every line does.
     let time_end = rect.max.x - TIME_RIGHT;
-    let text_end = rect.max.x - TEXT_RIGHT;
+    let text_end = rect.max.x - if t.mac { TIME_RIGHT } else { TEXT_RIGHT };
 
     // The sender's line. On its right, the marks: the flag in its own column at the row's end
     // (the quick actions take that place while the pointer is over the row), the others before it.
@@ -1450,9 +1468,10 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         }
     }
     // In a single line the time comes before the marks, and the quick actions take its place
-    // while the pointer is over the row.
+    // while the pointer is over the row. The Mac style has it on the sender's line too.
+    let date_on_top = one || t.mac;
     let mut one_date_w = 0.0;
-    if one && quick.is_none() {
+    if date_on_top && quick.is_none() {
         one_date_w = p.text(pos2(sender_line_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color).width();
         x = sender_line_end - one_date_w - 10.0;
     }
@@ -1519,7 +1538,14 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         + if row.conversation() { row.size().to_string().len() as f32 * 6.5 + 15.0 } else { 0.0 };
     let one_tags =
         if one { plan_tags(p, &labels, labels_more, x - 4.0 - size_room - tail_after - (left + ONE_LINE_SENDER_MIN)) } else { TagPlan::default() };
-    let who_font = if unread { semibold(SENDER_TEXT) } else { regular(SENDER_TEXT) };
+    // (The Mac style has every sender heavier, a size down; the dot says what is unread.)
+    let who_font = if t.mac {
+        semibold(SENDER_TEXT - 2.0)
+    } else if unread {
+        semibold(SENDER_TEXT)
+    } else {
+        regular(SENDER_TEXT)
+    };
     let who_end = if one { (left + one_line_sender_width(time_end - left)).min(x - 4.0 - size_room - one_tags.width) } else { text_end.min(x - 4.0) };
     let mut who_x = left;
     if m.draft {
@@ -1530,15 +1556,15 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // stands out from read mail down the list (#1657).
     let who_color = match (overdue, unread) {
         (true, _) => ink(t.overdue),
-        (false, true) => ink(t.accent_text),
-        (false, false) => t.text,
+        (false, true) if !t.mac => ink(t.accent_text),
+        (false, _) => t.text,
     };
     let w = paint_clipped(p, pos2(who_x, line1), (who_end - who_x).max(0.0), &who, who_font, who_color);
     app.hit.add("messageSender", row.id, Rect::from_min_max(pos2(left, line1 - 7.0), pos2(who_x + w, line1 + 7.0)));
 
     // The subject's line, with the time at its end.
-    let date_w = if one { one_date_w } else { p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font, date_color).width() };
-    let mut subject_end = if one { time_end } else { text_end.min(time_end - date_w - 8.0) };
+    let date_w = if date_on_top { one_date_w } else { p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font, date_color).width() };
+    let mut subject_end = if one || t.mac { time_end } else { text_end.min(time_end - date_w - 8.0) };
 
     // The size; in a search of every mailbox the folder it is in; then category marks and the
     // size of a conversation: at the right of the preview's first line, under the time, before

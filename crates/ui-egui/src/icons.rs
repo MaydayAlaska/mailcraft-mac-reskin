@@ -466,6 +466,9 @@ impl Pen<'_> {
 /// leave out the detail that would not hold at that size.
 pub fn paint(p: &Painter, r: Rect, name: &str, c: Color32, accent: Color32) {
     let Some(pen) = Pen::new(p, r, c, accent) else { return };
+    if crate::personal::paint(p, r, name, c) {
+        return;
+    }
     let t = crate::theme::Tokens::get(p.ctx());
     let mono = c == accent;
     let hue = |h: Color32| if mono { c } else { h };

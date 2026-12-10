@@ -552,7 +552,11 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         let mut show_subject = |ui: &mut Ui| {
             fields.add(ui, select::Field::Subject, egui::Label::new(egui::RichText::new(subject).font(semibold(17.0)).color(t.text)).wrap());
         };
-        if place == Place::Pane {
+        // The Mac style has the sender first and the subject under it; the actions are in the
+        // toolbar ([`crate::mac`]).
+        let mac = t.mac && place == Place::Pane;
+        if mac {
+        } else if place == Place::Pane {
             let spacing = 4.0;
             let buttons = ACTIONS.iter().map(|(_, label, _)| crate::widgets::icon_text_width(ui, tl!(label))).sum::<f32>()
                 + if m.id == 0 { 3.0 * spacing } else { crate::widgets::icon_text_width(ui, react::label()) + 4.0 * spacing };
@@ -682,6 +686,20 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                         });
                     });
                 }
+                if mac {
+                    let text = egui::RichText::new(subject).font(regular(13.0)).color(t.text);
+                    fields.add(ui, select::Field::Subject, egui::Label::new(text).wrap());
+                    // Where the message is kept.
+                    let folder = app.session.mailbox.folder(m.folder).map(|f| crate::nav::folder_label(&app.session.mailbox, f));
+                    ui.horizontal(|ui| {
+                        if let Some(folder) = folder {
+                            ui.label(egui::RichText::new(folder).font(regular(11.0)).color(t.text_dim));
+                        }
+                        if m.id != 0 {
+                            ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
+                        }
+                    });
+                }
                 // (`said` is the line in the interface language, with `{names}` still to fill.)
                 let mut line = |ui: &mut Ui, field: select::Field, said: &str, list: &[mailcraft_model::Address]| {
                     if !list.is_empty() {
@@ -705,7 +723,8 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
     });
     select::header(app, ui, place, fields, around.response.rect);
     let r = ui.available_rect_before_wrap();
-    ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, t.border));
+    let inset = if t.mac { 20.0 } else { 0.0 };
+    ui.painter().line_segment([pos2(r.min.x + inset, r.min.y), pos2(r.max.x - inset, r.min.y)], Stroke::new(1.0, t.border));
 }
 
 /// Info lines under the header: the flag, importance, what was done with the message, its
