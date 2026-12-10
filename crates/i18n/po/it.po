@@ -10904,6 +10904,11 @@ msgstr "Contrassegnati in alto"
 msgid "Match case"
 msgstr "Maiuscole/minuscole"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr "Ingrandisci"
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11341,7 +11346,7 @@ msgid "Middle name"
 msgstr "Secondo nome"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 msgid "Minimize"
 msgstr "Contrai"
 

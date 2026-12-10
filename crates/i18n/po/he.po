@@ -10922,6 +10922,11 @@ msgstr "מסומנים למעלה"
 msgid "Match case"
 msgstr "התאמת רישיות"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11359,7 +11364,7 @@ msgid "Middle name"
 msgstr "שם אמצעי"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "מזער"

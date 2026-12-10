@@ -353,7 +353,13 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let mac = app.integrated_titlebar;
     // The first button stands over the module bar's icons.
-    let left = if mac { MAC_CONTENT_LEFT as i8 } else { 10 };
+    let left = if mac {
+        MAC_CONTENT_LEFT as i8
+    } else if crate::mac::own_chrome(app) {
+        76
+    } else {
+        10
+    };
     let (search_h, avatar_h) = if mac { (22.0, 22.0) } else { (SEARCH_BOX, AVATAR) };
     egui::Panel::top("title_bar")
         .exact_size(if mac { MAC_TITLE_BAR } else { TITLE_BAR })

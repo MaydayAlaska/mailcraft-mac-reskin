@@ -10580,6 +10580,11 @@ msgstr "Gemarkeerd bovenaan"
 msgid "Match case"
 msgstr "Identieke hoofdletters/kleine letters"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11005,7 +11010,7 @@ msgid "Middle name"
 msgstr "Tweede voornaam"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "Minimaliseer"

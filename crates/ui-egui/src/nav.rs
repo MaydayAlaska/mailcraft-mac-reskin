@@ -1216,24 +1216,28 @@ fn pane_top(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
 /// brings it back, where the button that hid it was.
 pub fn folder_pane_strip(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    egui::Panel::left("folders_hidden").exact_size(STRIP_W).resizable(false).frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| {
-        sheet(ui.painter(), ui.max_rect(), &t);
-        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-        ui.add_space(4.0);
-        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
-        let button = Rect::from_center_size(r.center(), vec2(20.0, 20.0));
-        let resp = ui.interact(button, ui.scope_id().with("show_pane"), Sense::click());
-        if resp.hovered() {
-            ui.painter().rect_filled(button, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
-        }
-        let c = button.center();
-        ui.painter()
-            .add(Shape::line(vec![pos2(c.x - 1.75, c.y - 3.4), pos2(c.x + 1.65, c.y), pos2(c.x - 1.75, c.y + 3.4)], Stroke::new(1.5, t.text)));
-        app.hit.add("folderPaneShow", 0, button);
-        if resp.on_hover_text(tl!("Show the folder pane")).clicked() {
-            let _ = app.run("view.folderPane", json!({"value": true}));
-        }
-    });
+    let own = crate::mac::own_chrome(app);
+    egui::Panel::left("folders_hidden").exact_size(if own { 76.0 } else { STRIP_W }).resizable(false).frame(egui::Frame::NONE.fill(t.canvas)).show(
+        ui,
+        |ui| {
+            sheet(ui.painter(), ui.max_rect(), &t);
+            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+            ui.add_space(if own { crate::chrome::MAC_TITLE_BAR } else { 4.0 });
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
+            let button = Rect::from_center_size(r.center(), vec2(20.0, 20.0));
+            let resp = ui.interact(button, ui.scope_id().with("show_pane"), Sense::click());
+            if resp.hovered() {
+                ui.painter().rect_filled(button, 4.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+            }
+            let c = button.center();
+            ui.painter()
+                .add(Shape::line(vec![pos2(c.x - 1.75, c.y - 3.4), pos2(c.x + 1.65, c.y), pos2(c.x - 1.75, c.y + 3.4)], Stroke::new(1.5, t.text)));
+            app.hit.add("folderPaneShow", 0, button);
+            if resp.on_hover_text(tl!("Show the folder pane")).clicked() {
+                let _ = app.run("view.folderPane", json!({"value": true}));
+            }
+        },
+    );
 }
 
 /// The folder pane: favourites, then every account's folders.
@@ -1246,13 +1250,13 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         // In the dark the pane and the list beside it are told apart by their own colours; on a
         // light window they are nearly one white, and a line parts them.
         .show_separator_line(t.pane_rule)
-        .frame(egui::Frame::NONE.fill(t.canvas));
+        .frame(egui::Frame::NONE.fill(if app.translucent && t.mac { t.canvas.gamma_multiply(0.78) } else { t.canvas }));
     let shown = panel.show(ui, |ui| {
         // (After the sheet: the pane's background would paint over the row.)
         sheet(ui.painter(), ui.max_rect(), &t);
         if t.mac {
             crate::mac::sidebar_foot(app, ui);
-            if app.integrated_titlebar {
+            if app.integrated_titlebar || crate::mac::own_chrome(app) {
                 ui.add_space(crate::chrome::MAC_TITLE_BAR);
             }
         } else {

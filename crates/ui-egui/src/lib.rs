@@ -2050,6 +2050,8 @@ pub struct MailApp {
     pub status_msg: Option<(String, f64)>,
     /// macOS: the window has no title bar; leave room for the traffic lights.
     pub integrated_titlebar: bool,
+    /// The window was made see-through (the Mac style at start-up): the sidebar lets the desktop show.
+    pub translucent: bool,
     /// The search box's text while it is being typed.
     pub(crate) search_text: String,
     pub(crate) search_focus: bool,
@@ -2559,6 +2561,7 @@ impl MailApp {
             people_picked: Vec::new(),
             status_msg: None,
             integrated_titlebar: false,
+            translucent: false,
             search_text: String::new(),
             search_focus: false,
             advanced_search: None,
@@ -7194,6 +7197,7 @@ impl MailApp {
         advanced_search::escape(self, &ctx);
         // Shortcuts first, so the frame shows what the key did.
         keys::global_shortcuts(self, &ctx);
+        mac::window_chrome(self, &ctx);
         if self.ui.backstage {
             backstage::show(self, ui);
         } else {
@@ -7222,7 +7226,9 @@ impl MailApp {
                 // "Aa" over a message written in the reading pane.
                 ribbon::show(self, ui);
             }
-            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.canvas)).show(ui, |ui| match self.session.view.module {
+            // (Unpainted under a see-through sidebar: every other pane paints itself.)
+            let ground = if self.translucent && mac::in_use(self) { egui::Color32::TRANSPARENT } else { t.canvas };
+            egui::CentralPanel::default().frame(egui::Frame::NONE.fill(ground)).show(ui, |ui| match self.session.view.module {
                 mailcraft_engine::Module::Mail => mail_view::show(self, ui),
                 mailcraft_engine::Module::Calendar => calendar_view::show(self, ui),
                 mailcraft_engine::Module::People => people_view::show(self, ui),

@@ -10921,6 +10921,11 @@ msgstr "Sinalizados no topo"
 msgid "Match case"
 msgstr "Diferenciar maiúsculas de minúsculas"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11358,7 +11363,7 @@ msgid "Middle name"
 msgstr "Nome do meio"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "Minimizar"

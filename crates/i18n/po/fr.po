@@ -10451,6 +10451,11 @@ msgstr "Marqués en haut"
 msgid "Match case"
 msgstr "Respecter la casse"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -10882,7 +10887,7 @@ msgid "Middle name"
 msgstr "Deuxième prénom"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 msgid "Minimize"
 msgstr "Placer dans le Dock"
 

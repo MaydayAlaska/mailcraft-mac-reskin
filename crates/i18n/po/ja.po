@@ -10900,6 +10900,11 @@ msgstr "マーク付きを上に"
 msgid "Match case"
 msgstr "大文字と小文字を区別"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11336,7 +11341,7 @@ msgid "Middle name"
 msgstr "ミドル ネーム"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "最小化"

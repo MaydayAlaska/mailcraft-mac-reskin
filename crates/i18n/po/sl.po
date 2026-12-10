@@ -10969,6 +10969,11 @@ msgstr "Označeno na vrhu"
 msgid "Match case"
 msgstr "Upoštevaj velike in male črke"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11408,7 +11413,7 @@ msgid "Middle name"
 msgstr "Srednje ime"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "Pomanjšaj"

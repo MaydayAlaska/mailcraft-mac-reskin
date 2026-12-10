@@ -6,7 +6,7 @@
 //! as the classic window; only what is drawn differs. Calendar, People and Tasks keep the
 //! classic chrome. Icons are the project's own ([`icons`]).
 
-use egui::{Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::{Filter, Module, Pane, SortBy};
 use serde_json::json;
 
@@ -45,9 +45,96 @@ pub(crate) fn has_news(app: &MailApp, ctx: &egui::Context) -> bool {
         || crate::send_later::status_text(app, ctx).is_some()
 }
 
+/// Whether the window's own title bar is put away and its three buttons are drawn here: the Mac
+/// style, where the system doesn't already draw them into the content (macOS) or there is no
+/// window to speak of (the browser).
+pub(crate) fn own_chrome(app: &MailApp) -> bool {
+    app.ui.mac_interface && !app.integrated_titlebar && cfg!(not(target_arch = "wasm32"))
+}
+
+/// Takes the system's title bar away (or gives it back), draws close, minimise and maximise at
+/// the top left, and lets the bare window be resized by its edges.
+pub(crate) fn window_chrome(app: &mut MailApp, ctx: &egui::Context) {
+    let own = own_chrome(app);
+    let key = egui::Id::NULL.with("mac_undecorated");
+    if ctx.data(|d| d.get_temp::<bool>(key)).unwrap_or(false) != own {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Decorations(!own));
+        ctx.data_mut(|d| d.insert_temp(key, own));
+    }
+    if !own {
+        return;
+    }
+    let screen = ctx.content_rect();
+    let maximized = ctx.input(|i| i.viewport().maximized.unwrap_or(false));
+    egui::Area::new(egui::Id::unique("mac_lights")).order(egui::Order::Foreground).fixed_pos(screen.min + vec2(12.0, 12.0)).show(ctx, |ui| {
+        let (row, _) = ui.allocate_exact_size(vec2(56.0, 16.0), Sense::hover());
+        let hovered = ui.rect_contains_pointer(row);
+        let ink = Color32::from_black_alpha(150);
+        for (i, (fill, tip)) in [
+            (Color32::from_rgb(255, 95, 87), tl!("Close")),
+            (Color32::from_rgb(254, 188, 46), tl!("Minimize")),
+            (Color32::from_rgb(40, 200, 64), tl!("Maximize")),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let c = pos2(row.min.x + 8.0 + 20.0 * i as f32, row.center().y);
+            let resp = ui.interact(Rect::from_center_size(c, vec2(16.0, 16.0)), ui.scope_id().with(("light", i)), Sense::click());
+            ui.painter().circle_filled(c, 6.0, fill);
+            if hovered {
+                let line = |a: egui::Vec2, b: egui::Vec2| ui.painter().line_segment([c + a, c + b], Stroke::new(1.2, ink));
+                match i {
+                    0 => {
+                        line(vec2(-2.5, -2.5), vec2(2.5, 2.5));
+                        line(vec2(-2.5, 2.5), vec2(2.5, -2.5));
+                    }
+                    1 => {
+                        line(vec2(-3.0, 0.0), vec2(3.0, 0.0));
+                    }
+                    _ => {
+                        line(vec2(-3.0, 0.0), vec2(3.0, 0.0));
+                        line(vec2(0.0, -3.0), vec2(0.0, 3.0));
+                    }
+                }
+            }
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+            if resp.on_hover_text(tip).clicked() {
+                ui.ctx().send_viewport_cmd(match i {
+                    0 => egui::ViewportCommand::Close,
+                    1 => egui::ViewportCommand::Minimized(true),
+                    _ => egui::ViewportCommand::Maximized(!maximized),
+                });
+            }
+        }
+    });
+    if maximized {
+        return;
+    }
+    let Some(p) = ctx.input(|i| i.pointer.hover_pos()) else { return };
+    use egui::viewport::ResizeDirection as Edge;
+    const GRIP: f32 = 5.0;
+    let (left, right) = (p.x < screen.min.x + GRIP, p.x > screen.max.x - GRIP);
+    let (top, bottom) = (p.y < screen.min.y + GRIP, p.y > screen.max.y - GRIP);
+    let (edge, cursor) = match (left, right, top, bottom) {
+        (true, _, true, _) => (Edge::NorthWest, egui::CursorIcon::ResizeNorthWest),
+        (_, true, true, _) => (Edge::NorthEast, egui::CursorIcon::ResizeNorthEast),
+        (true, _, _, true) => (Edge::SouthWest, egui::CursorIcon::ResizeSouthWest),
+        (_, true, _, true) => (Edge::SouthEast, egui::CursorIcon::ResizeSouthEast),
+        (true, ..) => (Edge::West, egui::CursorIcon::ResizeWest),
+        (_, true, ..) => (Edge::East, egui::CursorIcon::ResizeEast),
+        (_, _, true, _) => (Edge::North, egui::CursorIcon::ResizeNorth),
+        (_, _, _, true) => (Edge::South, egui::CursorIcon::ResizeSouth),
+        _ => return,
+    };
+    ctx.set_cursor_icon(cursor);
+    if ctx.input(|i| i.pointer.primary_pressed()) {
+        ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(edge));
+    }
+}
+
 /// Dragging an empty part of a bar moves the window where the title bar is part of it (macOS).
 fn drags_window(app: &MailApp, ui: &Ui, rect: Rect, salt: &str) {
-    if app.integrated_titlebar && ui.interact(rect, ui.scope_id().with(salt), Sense::click_and_drag()).drag_started() {
+    if (app.integrated_titlebar || own_chrome(app)) && ui.interact(rect, ui.scope_id().with(salt), Sense::click_and_drag()).drag_started() {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
     }
 }

@@ -10923,6 +10923,11 @@ msgstr "მონიშნულები ზემოთ"
 msgid "Match case"
 msgstr "რეგისტრის გათვალისწინება"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11360,7 +11365,7 @@ msgid "Middle name"
 msgstr "მეორე სახელი"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "ჩაკეცვა"

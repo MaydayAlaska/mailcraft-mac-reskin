@@ -10942,6 +10942,11 @@ msgstr "Marcate sus"
 msgid "Match case"
 msgstr "Potrivire litere mari și mici"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Maximize"
+msgstr ""
+
 #. date and time
 #: crates/i18n/src/date.rs
 #, fuzzy
@@ -11380,7 +11385,7 @@ msgid "Middle name"
 msgstr "Al doilea prenume"
 
 #. interface
-#: crates/ui-egui/src/menubar.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/menubar.rs
 #, fuzzy
 msgid "Minimize"
 msgstr "Minimizare"
