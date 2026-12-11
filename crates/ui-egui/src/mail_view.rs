@@ -169,7 +169,7 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
         if mac && pane == Pane::Right {
             crate::mac::toolbar(app, ui);
         }
-        if composing {
+        if composing && !mac {
             // Each message being written has fields of its own (#286): two never share a caret.
             let compose = app.session.compose_id();
             ui.push_id(("compose", compose), |ui| crate::compose::show(app, ui));
@@ -177,6 +177,10 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
             crate::reading::show(app, ui);
         }
     });
+    // The Mac style writes in a window over the main one.
+    if composing && mac {
+        crate::mac::compose_overlay(app, ui);
+    }
     // Enter on a selected draft goes on writing it (#651). Only a new press that is the main
     // window's, with nothing focused: not a text field's, nor a dialog's.
     if !composing && app.session.sel.messages.len() == 1 {

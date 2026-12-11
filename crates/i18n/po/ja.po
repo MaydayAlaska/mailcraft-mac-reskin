@@ -1551,14 +1551,14 @@ msgstr "予定一覧"
 msgid "Agree to the addresses outside your identity provider's domain, or enter others"
 msgstr "ID プロバイダーのドメイン外のアドレスに同意するか、別のアドレスを入力してください"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Align Left"
 msgstr "左揃え"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Align Right"
 msgstr "右揃え"
@@ -3032,8 +3032,8 @@ msgstr "本文"
 msgid "Body contains"
 msgstr "本文に次の文字が含まれる"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bold"
 msgstr "太字"
@@ -3086,8 +3086,8 @@ msgstr "検索の回答元になるインデックスを構築中です。完了
 msgid "Bulleted list"
 msgstr "箇条書き"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bullets"
 msgstr "箇条書き"
@@ -3582,8 +3582,8 @@ msgstr "CC: {names}"
 msgid "Celebrate"
 msgstr "お祝い"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Center"
 msgstr "中央揃え"
@@ -4114,8 +4114,8 @@ msgstr "クリア"
 msgid "Clear All Categories"
 msgstr "すべての分類項目をクリア"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Clear All Formatting"
 msgstr "すべての書式をクリア"
@@ -8264,7 +8264,7 @@ msgid "Hide the Copy"
 msgstr "コピーを非表示にする"
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Hide the folder pane"
 msgstr "フォルダー ウィンドウを非表示にする"
@@ -9337,8 +9337,8 @@ msgstr "MailCraft が届いたときのバイトを保持するようになる�
 msgid "It was sent with an older encryption that can't tell whether it was changed on the way, so its pictures are never downloaded."
 msgstr "古い暗号化方式で送信されたため、途中で変更されたかどうかを判別できず、画像は一切ダウンロードされません。"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Italic"
 msgstr "斜体"
@@ -11130,6 +11130,11 @@ msgstr "メッセージをキューに追加しました。このスマートフ
 msgid "Message sent."
 msgstr "メッセージを送信しました。"
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Message's own font"
+msgstr ""
+
 #. interface, ribbon, ribbon location
 #: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs
 #, fuzzy
@@ -11484,8 +11489,8 @@ msgstr "月曜日"
 msgid "Month"
 msgstr "月"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/ui-egui/src/mac.rs
 #, fuzzy
 msgid "More"
 msgstr "その他"
@@ -12930,7 +12935,7 @@ msgid "Nobody, or more than one of your contacts, matches: {names}"
 msgstr "連絡先に一致する人がいないか、複数います: {names}"
 
 #. android, interface, name, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "None"
 msgstr "なし"
@@ -13475,8 +13480,8 @@ msgstr "日数"
 msgid "Numbered list"
 msgstr "番号付きリスト"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Numbering"
 msgstr "段落番号"
@@ -18716,7 +18721,7 @@ msgid "Sign-in cancelled"
 msgstr "サインインをキャンセルしました"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "署名"
@@ -19380,6 +19385,11 @@ msgstr "件名"
 #, fuzzy
 msgid "Subject contains"
 msgstr "件名に次の文字が含まれる"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Subject of the message"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -24119,8 +24129,8 @@ msgstr "行頭で * または - とスペースを入力すると箇条書き、
 msgid "Under a folder on this computer:"
 msgstr "このコンピューター上のフォルダーの下:"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Underline"
 msgstr "下線"
@@ -24194,11 +24204,6 @@ msgstr ""
 #, fuzzy
 msgid "Unread/ Read"
 msgstr "未読/ 開封済み"
-
-#. interface
-#: crates/ui-egui/src/mac.rs
-msgid "Unread/Read"
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -27138,6 +27143,11 @@ msgstr "自分のアドレスが宛先または CC に含まれている"
 #, fuzzy
 msgid "my address isn't in To"
 msgstr "自分のアドレスが宛先に含まれていない"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "name@example.com"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/gmail.rs
@@ -31979,7 +31989,7 @@ msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "その中の{n} 件が他と整合しなかったため、修正されました。"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "{n} unread"
 msgid_plural "{n} unread"

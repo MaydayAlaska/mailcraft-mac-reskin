@@ -1551,14 +1551,14 @@ msgstr "Agenda"
 msgid "Agree to the addresses outside your identity provider's domain, or enter others"
 msgstr "Accetta gli indirizzi esterni al dominio del tuo provider di identità o immettine altri"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Align Left"
 msgstr "Allinea a sinistra"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Align Right"
 msgstr "Allinea a destra"
@@ -3033,8 +3033,8 @@ msgstr "Corpo"
 msgid "Body contains"
 msgstr "Il corpo contiene"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bold"
 msgstr "Grassetto"
@@ -3086,8 +3086,8 @@ msgstr "Creazione dell'indice usato dalla ricerca; finché non è completo, la r
 msgid "Bulleted list"
 msgstr "Elenco puntato"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Bullets"
 msgstr "Elenco puntato"
@@ -3582,8 +3582,8 @@ msgstr "Cc: {names}"
 msgid "Celebrate"
 msgstr "Festeggia"
 
-#. ribbon
-#: crates/ui-egui/src/ribbon.rs
+#. interface, ribbon
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Center"
 msgstr "Centra"
@@ -4111,8 +4111,8 @@ msgstr "Cancella"
 msgid "Clear All Categories"
 msgstr "Cancella tutte le categorie"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Clear All Formatting"
 msgstr "Cancella formattazione"
@@ -8265,7 +8265,7 @@ msgid "Hide the Copy"
 msgstr "Nascondi la copia"
 
 #. interface
-#: crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/mac.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Hide the folder pane"
 msgstr "Nascondi il riquadro delle cartelle"
@@ -9338,8 +9338,8 @@ msgstr "È stato scaricato prima che MailCraft conservasse i byte con cui è arr
 msgid "It was sent with an older encryption that can't tell whether it was changed on the way, so its pictures are never downloaded."
 msgstr "È stato inviato con una crittografia più vecchia che non può stabilire se sia stato modificato durante il tragitto, quindi le sue immagini non vengono mai scaricate."
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Italic"
 msgstr "Corsivo"
@@ -11134,6 +11134,11 @@ msgstr "Messaggio in coda. L'invio da questo telefono non è ancora disponibile.
 msgid "Message sent."
 msgstr "Messaggio inviato."
 
+#. interface
+#: crates/ui-egui/src/mac.rs
+msgid "Message's own font"
+msgstr ""
+
 #. interface, ribbon, ribbon location
 #: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs
 #, fuzzy
@@ -11487,8 +11492,8 @@ msgstr "lunedì"
 msgid "Month"
 msgstr "Mese"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt crates/ui-egui/src/mac.rs
 #, fuzzy
 msgid "More"
 msgstr "Altro"
@@ -12931,7 +12936,7 @@ msgid "Nobody, or more than one of your contacts, matches: {names}"
 msgstr "Nessuno, o più di uno dei contatti, corrisponde a: {names}"
 
 #. android, interface, name, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "None"
 msgstr "Nessuno"
@@ -13476,8 +13481,8 @@ msgstr "Numero di giorni"
 msgid "Numbered list"
 msgstr "Elenco numerato"
 
-#. command label, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Numbering"
 msgstr "Elenco numerato"
@@ -18704,7 +18709,7 @@ msgid "Sign-in cancelled"
 msgstr "Accesso annullato"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
 #, fuzzy
 msgid "Signature"
 msgstr "Firma"
@@ -19367,6 +19372,11 @@ msgstr "Oggetto"
 #, fuzzy
 msgid "Subject contains"
 msgstr "L'oggetto contiene"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "Subject of the message"
+msgstr ""
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -24119,8 +24129,8 @@ msgstr "Digitando * o - e uno spazio all'inizio di una riga si avvia un elenco p
 msgid "Under a folder on this computer:"
 msgstr "Sotto una cartella su questo computer:"
 
-#. android, command label, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/format.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Underline"
 msgstr "Sottolineato"
@@ -24194,11 +24204,6 @@ msgstr ""
 #, fuzzy
 msgid "Unread/ Read"
 msgstr "Da leggere/Letto"
-
-#. interface
-#: crates/ui-egui/src/mac.rs
-msgid "Unread/Read"
-msgstr ""
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -27145,6 +27150,11 @@ msgstr "il mio indirizzo è in A o Cc"
 #, fuzzy
 msgid "my address isn't in To"
 msgstr "il mio indirizzo non è in A"
+
+#. interface
+#: crates/ui-egui/src/compose.rs
+msgid "name@example.com"
+msgstr ""
 
 #. why a command can't run
 #: crates/engine/src/gmail.rs
@@ -32116,7 +32126,7 @@ msgstr[0] "{n} elemento al suo interno non era coerente con il resto ed è stato
 msgstr[1] "{n} elementi al suo interno non erano coerenti con il resto e sono stati corretti."
 
 #. interface
-#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/mac.rs crates/ui-egui/src/nav.rs
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "{n} unread"
 msgid_plural "{n} unread"

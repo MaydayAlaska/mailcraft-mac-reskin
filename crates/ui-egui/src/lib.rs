@@ -7275,9 +7275,6 @@ impl MailApp {
             if !mac::in_use(self) {
                 nav::module_bar(self, ui);
                 ribbon::show(self, ui);
-            } else if mac::formatting_shown(&ctx) && windows::compose_window::pane_compose(self).is_some() {
-                // "Aa" over a message written in the reading pane.
-                ribbon::show(self, ui);
             }
             // (Unpainted under a see-through sidebar: every other pane paints itself.)
             let ground = if self.translucent && mac::in_use(self) { egui::Color32::TRANSPARENT } else { t.canvas };

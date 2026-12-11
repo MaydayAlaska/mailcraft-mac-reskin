@@ -102,7 +102,13 @@ pub(crate) fn search_box(app: &mut MailApp, ui: &mut Ui, rect: Rect) {
     ui.painter().rect(
         rect,
         if t.mac { rect.height() / 2.0 } else { 4.0 },
-        if focused { t.input } else if t.mac { t.pill_quiet } else { t.ribbon },
+        if focused {
+            t.input
+        } else if t.mac {
+            t.pill_quiet
+        } else {
+            t.ribbon
+        },
         Stroke::new(1.0, if focused { t.accent } else { edge }),
         egui::StrokeKind::Inside,
     );

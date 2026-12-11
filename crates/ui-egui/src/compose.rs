@@ -50,7 +50,8 @@ fn subject_field(app: &mut MailApp, ui: &mut Ui, label: &str, text: &str, label_
     let at = line(ui, label, label_width);
     let id = header_id(app.session.compose_id().unwrap_or_default(), "subject");
     let mut buf = text.to_string();
-    let edit = line_edit(&mut buf, id, "", at.width());
+    let hint = if Tokens::get(ui.ctx()).mac { tl!("Subject of the message") } else { "" };
+    let edit = line_edit(&mut buf, id, hint, at.width());
     // `Ui::put` is this scope with the text centred in the line. `show` keeps that and yields the galley.
     let out = ui
         .scope_builder(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::centered_and_justified(egui::Direction::TopDown)), |ui| edit.show(ui))
@@ -64,21 +65,74 @@ fn subject_field(app: &mut MailApp, ui: &mut Ui, label: &str, text: &str, label_
 /// A labelled line, with the rule under it; where its text goes.
 fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
     let t = Tokens::get(ui.ctx());
+    if t.mac {
+        // The Mac style: "To:" in a column of its own, the text after it, a rule across the window.
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), MAC_ROW_H), Sense::hover());
+        let said = format!("{label}:");
+        paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &said, regular(13.0), t.text_dim);
+        ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
+        return Rect::from_min_max(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.min.y + 4.0), pos2(r.max.x - 44.0, r.max.y - 4.0));
+    }
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
     let end = r.max.x - 12.0;
-    // The Mac style: "To:", and what is typed right after it.
-    let said;
-    let (label, label_width) = if t.mac {
-        said = format!("{label}:");
-        let w = ui.painter().layout_no_wrap(said.clone(), regular(12.0), t.text_dim).size().x + 8.0;
-        (said.as_str(), w)
-    } else {
-        (label, label_width)
-    };
     let start = (r.min.x + 16.0 + label_width).min(end);
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (start - r.min.x - 24.0).max(0.0), label, regular(12.0), t.text_dim);
     ui.painter().line_segment([pos2(r.min.x + 16.0, r.max.y), pos2(r.max.x - 12.0, r.max.y)], Stroke::new(1.0, t.border));
     Rect::from_min_max(pos2(start, r.min.y + 3.0), pos2(end, r.max.y - 3.0))
+}
+
+/// The Mac style's rows: their height and the column the labels stand in.
+const MAC_ROW_H: f32 = 40.0;
+const MAC_LABEL_W: f32 = 70.0;
+
+/// The Mac style's From and Signature row: each a pill with the selection arrows at its end.
+fn mac_from_row(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
+    let t = Tokens::get(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), MAC_ROW_H + 4.0), Sense::hover());
+    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
+    paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &format!("{}:", tl!("From")), regular(13.0), t.text_dim);
+    let current = from_list::current(&app.session.mailbox, c.account, &c.from);
+    let pill = |ui: &mut Ui, at: Rect, text: &str, key: &str| -> egui::Response {
+        let resp = ui.interact(at, ui.scope_id().with(("mac_pill", key)), Sense::click());
+        ui.painter().rect(at, 6.0, if resp.hovered() { t.hover } else { t.pill_quiet }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+        paint_clipped(ui.painter(), pos2(at.min.x + 10.0, at.center().y), at.width() - 40.0, text, regular(13.0), t.text);
+        let knob = Rect::from_center_size(pos2(at.max.x - 14.0, at.center().y), vec2(16.0, 18.0));
+        ui.painter().rect_filled(knob, 4.0, t.accent);
+        let (cx, cy) = (knob.center().x, knob.center().y);
+        for dir in [-1.0_f32, 1.0] {
+            let white = Stroke::new(1.2, egui::Color32::WHITE);
+            ui.painter()
+                .add(egui::Shape::line(vec![pos2(cx - 2.5, cy + dir * 1.5), pos2(cx, cy + dir * 4.0), pos2(cx + 2.5, cy + dir * 1.5)], white));
+        }
+        resp
+    };
+    let from_w = (ui.painter().layout_no_wrap(current.clone(), regular(13.0), t.text).size().x + 48.0).min(r.width() * 0.5);
+    let from_at = Rect::from_min_size(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.center().y - 12.0), vec2(from_w, 24.0));
+    let from = pill(ui, from_at, &current, "from");
+    app.hit.add("composeFrom", 0, from_at);
+    if from_list::has_choice(&app.session.mailbox) {
+        let choices = from_list::choices(&app.session.mailbox);
+        egui::Popup::menu(&from).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            for choice in choices {
+                let on = from_list::is_current(&choice, c.account, &c.from);
+                if ui.selectable_label(on, &choice.label).clicked() {
+                    let _ = app.execute("compose.set", json!({"account": choice.account, "from": choice.from}));
+                    ui.close();
+                }
+            }
+        });
+    }
+    // The signature.
+    let label_at = from_at.max.x + 18.0;
+    let label = format!("{}:", tl!("Signature"));
+    let label_w = ui.painter().layout_no_wrap(label.clone(), regular(13.0), t.text_dim).size().x;
+    paint_clipped(ui.painter(), pos2(label_at, r.center().y), label_w + 4.0, &label, regular(13.0), t.text_dim);
+    let name = app.session.compose.as_ref().and_then(|c| c.signature.as_ref()).map(|s| s.name.clone()).unwrap_or_else(|| tl!("None").to_string());
+    let sig_at = Rect::from_min_size(pos2(label_at + label_w + 12.0, r.center().y - 12.0), vec2(150.0, 24.0));
+    let sig = pill(ui, sig_at, &name, "signature");
+    egui::Popup::menu(&sig)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| crate::ribbon::menu_contents(ui, app, crate::ribbon::Menu::Signature));
 }
 
 /// The text of a labelled line, `width` wide.
@@ -194,7 +248,15 @@ fn recipient_field(app: &mut MailApp, ui: &mut Ui, key: &str, label: &str, text:
     let id = header_id(app.session.compose_id().unwrap_or_default(), key);
     let at = line(ui, label, label_width);
     let mut buf = text.to_string();
-    let edit = line_edit(&mut buf, id, tl!("Names or addresses, separated by ;"), at.width());
+    let mac = Tokens::get(ui.ctx()).mac;
+    let hint = if mac && key != "to" {
+        ""
+    } else if mac {
+        tl!("name@example.com")
+    } else {
+        tl!("Names or addresses, separated by ;")
+    };
+    let edit = line_edit(&mut buf, id, hint, at.width());
     let layout = egui::Layout::centered_and_justified(egui::Direction::TopDown);
     // Nothing is suggested while a dialog is open (Check Names' choice): one list of people at a
     // time.
@@ -325,6 +387,9 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
         header(app, ui, &c, focus_to);
     }
 
+    if t.mac && crate::mac::formatting_shown(ui.ctx()) {
+        crate::mac::format_bar(app, ui);
+    }
     signing_line(app, ui, &c);
     encryption_line(app, ui);
 
@@ -674,7 +739,7 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         .min(label_limit);
     // From, when there is a choice: another account, or another address of one (#797).
     let choice = from_list::has_choice(&app.session.mailbox);
-    if choice {
+    if choice && !t.mac {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
         paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), (label_width - 8.0).max(0.0), from, regular(12.0), t.text_dim);
         let current = from_list::current(&app.session.mailbox, c.account, &c.from);
@@ -717,7 +782,7 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     // Cc and Bcc are shown when asked for (Options › Show Fields), when the message has such
     // recipients, or while the line is edited.
     let compose = app.session.compose_id().unwrap_or_default();
-    let show_cc = app.ui.show_cc || !c.cc.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "cc")));
+    let show_cc = t.mac || app.ui.show_cc || !c.cc.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "cc")));
     let show_bcc = app.ui.show_bcc || !c.bcc.is_empty() || ui.memory(|m| m.has_focus(header_id(compose, "bcc")));
     for (key, label, text, show) in [("to", to, &c.to, true), ("cc", cc, &c.cc, show_cc), ("bcc", bcc, &c.bcc, show_bcc)] {
         if !show {
@@ -730,6 +795,9 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
         recipient_field(app, ui, "replyTo", reply_to, &c.reply_to, label_width, false);
     }
     subject_field(app, ui, subject, &c.subject, label_width);
+    if t.mac {
+        mac_from_row(app, ui, c);
+    }
 }
 
 /// An HTML signature as it goes out, under the owner's text in place of its simpler copy

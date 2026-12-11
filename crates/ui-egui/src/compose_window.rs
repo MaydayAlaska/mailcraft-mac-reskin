@@ -550,7 +550,7 @@ pub(super) fn contents(app: &mut MailApp, ui: &mut Ui, window: &mut Open, keyboa
         run_keys(app, ui.ctx());
     }
     // The Mac style has the ribbon only while "Aa" (formatting) is on.
-    if !app.ui.mac_interface || crate::mac::formatting_shown(ui.ctx()) {
+    if !app.ui.mac_interface {
         crate::ribbon::show_window(app, ui, id, tab);
     }
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.surface)).show(ui, |ui| {

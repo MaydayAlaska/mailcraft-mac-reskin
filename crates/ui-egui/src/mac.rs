@@ -15,11 +15,9 @@ use crate::{MailApp, icons, ribbon};
 
 /// The toolbar's and the list header's height, one line across the window.
 pub(crate) const BAR_H: f32 = 52.0;
-const BUTTON: egui::Vec2 = egui::vec2(32.0, 30.0);
 /// The least room the search box keeps at the toolbar's right.
 const SEARCH_MIN: f32 = 220.0;
 const SEARCH_MAX: f32 = 340.0;
-
 
 /// Whether the window is drawn the Mac way now: the owner chose it and Mail is in front.
 pub(crate) fn in_use(app: &MailApp) -> bool {
@@ -143,19 +141,6 @@ fn drags_window(app: &MailApp, ui: &Ui, rect: Rect, salt: &str) {
     }
 }
 
-fn button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str, enabled: bool, key: &str) -> egui::Response {
-    let t = Tokens::get(ui.ctx());
-    let resp = ui.interact(rect, ui.scope_id().with(("mac_button", key)), if enabled { Sense::click() } else { Sense::hover() });
-    app.hit.add("macToolbar", ribbon::hit_id(key), rect);
-    if enabled && resp.hovered() {
-        ui.painter().rect_filled(rect, 6.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
-    }
-    let ink = if enabled { t.icon } else { t.text_disabled };
-    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), icon, ink, ink);
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
-    resp.on_hover_text(tip)
-}
-
 /// The Mac style's own words for the standard folders, in a language other than English. A folder
 /// the owner named keeps its name.
 pub(crate) fn folder_name(f: &mailcraft_model::Folder, shown: String) -> String {
@@ -190,10 +175,22 @@ fn pill_button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str
     if on {
         ui.painter().circle_filled(rect.center(), rect.height() / 2.0, t.accent);
     } else if enabled && resp.hovered() {
-        ui.painter().rect_filled(rect.shrink2(vec2(0.0, 1.0)), rect.height() / 2.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+        ui.painter().rect_filled(
+            rect.shrink2(vec2(0.0, 1.0)),
+            rect.height() / 2.0,
+            if resp.is_pointer_button_down_on() { t.pressed } else { t.hover },
+        );
     }
-    let ink = if on { Color32::WHITE } else if enabled { t.icon } else { t.text_disabled };
-    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, ink, ink);
+    let ink = if on {
+        Color32::WHITE
+    } else if enabled {
+        t.icon
+    } else {
+        t.text_disabled
+    };
+    if !icon.is_empty() {
+        icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, ink, ink);
+    }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     resp.on_hover_text(tip)
 }
@@ -214,11 +211,9 @@ pub(crate) fn sidebar_toggle(app: &mut MailApp, ui: &mut Ui) {
 pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let radius = corners(app, ui.ctx(), [false, true, false, false]);
-    egui::Panel::top("mac_toolbar")
-        .exact_size(BAR_H)
-        .show_separator_line(false)
-        .frame(egui::Frame::NONE.fill(t.lane).corner_radius(radius))
-        .show(ui, |ui| {
+    egui::Panel::top("mac_toolbar").exact_size(BAR_H).show_separator_line(false).frame(egui::Frame::NONE.fill(t.lane).corner_radius(radius)).show(
+        ui,
+        |ui| {
             let r = ui.max_rect();
             drags_window(app, ui, r, "mac_toolbar_drag");
             let search_w = (r.width() * 0.34).clamp(SEARCH_MIN, SEARCH_MAX).min((r.width() - 16.0).max(0.0));
@@ -227,7 +222,11 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
             // The groups: (icon, tip, command) for each button of a capsule, with the capsule's
             // extra room at its right for a menu arrow.
             let groups: [&[(&str, &str, &str)]; 2] = [
-                &[("reply", tl!("Reply"), "mail.reply"), ("replyAll", tl!("Reply All"), "mail.replyAll"), ("forward", tl!("Forward"), "mail.forward")],
+                &[
+                    ("reply", tl!("Reply"), "mail.reply"),
+                    ("replyAll", tl!("Reply All"), "mail.replyAll"),
+                    ("forward", tl!("Forward"), "mail.forward"),
+                ],
                 &[("archive", tl!("Archive"), "mail.archive"), ("delete", tl!("Delete"), "mail.delete"), ("junk", tl!("Junk"), "mail.junk")],
             ];
             const GAP: f32 = 6.0;
@@ -269,7 +268,12 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
                     capsule(ui, at);
                     let enabled = app.enabled("mail.toggleFlag");
                     let flagged = enabled
-                        && app.session.selected_alone_now().first().and_then(|id| app.session.mailbox.message(*id)).is_some_and(|m| m.flag == mailcraft_model::FlagStatus::Flagged);
+                        && app
+                            .session
+                            .selected_alone_now()
+                            .first()
+                            .and_then(|id| app.session.mailbox.message(*id))
+                            .is_some_and(|m| m.flag == mailcraft_model::FlagStatus::Flagged);
                     let button = Rect::from_min_size(pos2(at.min.x + 3.0, top + 1.0), vec2(PILL_BUTTON, PILL_BUTTON));
                     if pill_button(app, ui, button, "flag", tl!("Flag for follow-up"), enabled, flagged, "mail.toggleFlag").clicked() {
                         let _ = app.run("mail.toggleFlag", json!({}));
@@ -282,7 +286,8 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
                 }
             }
             crate::chrome::search_box(app, ui, search);
-        });
+        },
+    );
 }
 
 /// Over the message list: the folder in view and its account, how much is in it, and the button
@@ -394,65 +399,303 @@ pub(crate) fn formatting_shown(ctx: &egui::Context) -> bool {
     ctx.data(|d| d.get_temp::<bool>(formatting_id())).unwrap_or(false)
 }
 
-/// Over a message being written: Send at the left; attaching, saving and discarding at the right.
-/// `window`: it is in a window of its own. `can_save`: there is something to save.
-pub(crate) fn compose_bar(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, can_save: bool, state: &str) {
-    let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, t.title_bar);
-    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
-    let at = |x: f32| Rect::from_min_size(pos2(x, r.center().y - BUTTON.y / 2.0), BUTTON);
+/// The height of the title bar of a message being written.
+pub(crate) const COMPOSE_BAR_H: f32 = 46.0;
+/// The size the message window opens at, over the window.
+const COMPOSE_SIZE: egui::Vec2 = vec2(836.0, 700.0);
 
-    let send = at(r.min.x + 12.0);
-    app.hit.add("composeSend", 0, send);
-    if button(app, ui, send, "send", tl!("Send"), true, "compose.send").clicked() {
-        let _ = app.run("compose.send", json!({}));
-    }
-    let later = Rect::from_min_size(pos2(send.max.x + 2.0, send.min.y), vec2(20.0, BUTTON.y));
-    // (A child that doesn't move the cursor: the lines come under the whole bar.)
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(later).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    crate::send_later::arrow(&mut child, app);
+/// The fill of the title bar of a message being written, and of the window's own toolbar.
+fn bar_fill(t: &Tokens) -> Color32 {
+    if t.dark { Color32::from_rgb(0x2B, 0x2B, 0x2B) } else { Color32::from_rgb(0xF6, 0xF6, 0xF6) }
+}
 
-    // From the right edge leftwards.
-    let mut x = r.max.x - 12.0 - BUTTON.x;
-    if window.is_none() {
-        if button(app, ui, at(x), "close", tl!("Close"), true, "compose.close").clicked() {
-            let _ = app.run("compose.close", json!({}));
+/// The message being written, as a window floating over the main one (836 × 700, as far as the
+/// room goes), not shown in the reading pane. Nothing here is modal: the window behind keeps
+/// working.
+pub(crate) fn compose_overlay(app: &mut MailApp, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
+    let t = Tokens::get(&ctx);
+    let screen = ctx.content_rect();
+    let size = vec2((COMPOSE_SIZE.x).min(screen.width() * 0.92), (COMPOSE_SIZE.y).min(screen.height() * 0.90))
+        .max(vec2(480.0_f32.min(screen.width()), 360.0_f32.min(screen.height())));
+    let at = pos2(screen.center().x - size.x / 2.0, (screen.center().y - size.y / 2.0).max(screen.min.y));
+    let compose = app.session.compose_id();
+    egui::Area::new(egui::Id::unique("mac_compose_window")).order(egui::Order::Foreground).fixed_pos(at).show(&ctx, |ui| {
+        let frame = egui::Frame::NONE
+            .fill(t.lane)
+            .stroke(Stroke::new(1.0, if t.dark { Color32::from_black_alpha(190) } else { Color32::from_black_alpha(46) }))
+            .corner_radius(10.0)
+            .shadow(egui::Shadow { offset: [0, 24], blur: 64, spread: 0, color: Color32::from_black_alpha(if t.dark { 165 } else { 56 }) });
+        frame.show(ui, |ui| {
+            ui.set_min_size(size);
+            ui.set_max_size(size);
+            ui.push_id(("compose", compose), |ui| crate::compose::show(app, ui));
+        });
+    });
+}
+
+/// The window's three buttons, drawn small at the top left of a message window.
+fn lights(app: &mut MailApp, ui: &mut Ui, bar: Rect) {
+    let hovered = ui.rect_contains_pointer(Rect::from_min_size(bar.min + vec2(10.0, 0.0), vec2(70.0, bar.height())));
+    let ink = Color32::from_black_alpha(150);
+    for (i, (fill, tip, command)) in [
+        (Color32::from_rgb(255, 95, 87), tl!("Close"), Some("compose.close")),
+        (Color32::from_rgb(254, 188, 46), tl!("Minimize"), None),
+        (Color32::from_rgb(40, 200, 64), tl!("Maximize"), None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let c = pos2(bar.min.x + 20.0 + 20.0 * i as f32, bar.center().y);
+        let resp = ui.interact(
+            Rect::from_center_size(c, vec2(16.0, 16.0)),
+            ui.scope_id().with(("compose_light", i)),
+            if command.is_some() { Sense::click() } else { Sense::hover() },
+        );
+        ui.painter().circle(c, 6.0, fill, Stroke::new(0.5, Color32::from_black_alpha(50)));
+        if hovered && i == 0 {
+            let line = |a: egui::Vec2, b: egui::Vec2| ui.painter().line_segment([c + a, c + b], Stroke::new(1.2, ink));
+            line(vec2(-2.5, -2.5), vec2(2.5, 2.5));
+            line(vec2(-2.5, 2.5), vec2(2.5, -2.5));
         }
-        x -= BUTTON.x + 2.0;
-        app.hit.add("composePopOut", 0, at(x));
-        if button(app, ui, at(x), "popOut", tl!("Pop Out"), true, "compose.popOut").clicked() {
-            let _ = app.run("compose.popOut", json!({}));
-        }
-        x -= BUTTON.x + 14.0;
-    }
-    for (icon, tip, command, enabled) in [
-        ("discard", tl!("Discard"), "compose.discard", true),
-        ("saveDraft", tl!("Save draft"), "compose.saveDraft", can_save),
-        ("attach", tl!("Attach"), "ui.attach", true),
-    ] {
-        if button(app, ui, at(x), icon, tip, enabled, command).clicked() && enabled {
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, command.is_some(), tip));
+        if let Some(command) = command
+            && resp.on_hover_text(tip).clicked()
+        {
             let _ = app.run(command, json!({}));
         }
-        x -= BUTTON.x + 2.0;
     }
-    // The formatting tools are the ribbon's, shown on demand.
-    {
-        let aa = at(x);
-        let shown = formatting_shown(ui.ctx());
-        let resp = ui.interact(aa, ui.scope_id().with("mac_formatting"), Sense::click()).on_hover_text(tl!("Format Text"));
-        if shown || resp.hovered() {
-            ui.painter().rect_filled(aa, 6.0, if shown { t.checked } else { t.hover });
+}
+
+/// The height of the strip of formatting tools of a message being written.
+pub(crate) const FORMAT_BAR_H: f32 = 44.0;
+
+/// A pill with a label and the blue selection arrows at its end; the clicks are the caller's.
+fn select_pill(ui: &mut Ui, at: Rect, text: &str, key: &str) -> egui::Response {
+    let t = Tokens::get(ui.ctx());
+    let resp = ui.interact(at, ui.scope_id().with(("mac_select", key)), Sense::click());
+    ui.painter().rect(at, 6.0, if resp.hovered() { t.hover } else { t.pill_quiet }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    paint_clipped(ui.painter(), pos2(at.min.x + 8.0, at.center().y), at.width() - 30.0, text, regular(12.5), t.text);
+    let knob = Rect::from_center_size(pos2(at.max.x - 12.0, at.center().y), vec2(14.0, 16.0));
+    ui.painter().rect_filled(knob, 4.0, t.accent);
+    let (cx, cy) = (knob.center().x, knob.center().y);
+    for dir in [-1.0_f32, 1.0] {
+        ui.painter().add(egui::Shape::line(
+            vec![pos2(cx - 2.0, cy + dir * 1.3), pos2(cx, cy + dir * 3.5), pos2(cx + 2.0, cy + dir * 1.3)],
+            Stroke::new(1.1, Color32::WHITE),
+        ));
+    }
+    resp
+}
+
+/// The formatting tools of a message being written, in the strip "Aa" shows: the font and its
+/// size, the colour, bold, italic and underline, the alignment and the lists. They run the same
+/// commands as the ribbon's.
+pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
+    let t = Tokens::get(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), FORMAT_BAR_H), Sense::hover());
+    ui.painter().rect_filled(r, 0.0, if t.dark { Color32::from_rgb(0x39, 0x39, 0x39) } else { Color32::from_rgb(0xEE, 0xEE, 0xEF) });
+    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
+    let enabled = app.enabled("format.bold");
+    let y = r.center().y;
+    let mut x = r.min.x + 14.0;
+    // The font.
+    let at = Rect::from_min_size(pos2(x, y - 12.0), vec2(96.0, 24.0));
+    let resp = select_pill(ui, at, "Helvetica", "font");
+    if enabled {
+        egui::Popup::menu(&resp).show(|ui| {
+            for family in ["Helvetica", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana"] {
+                if ui.button(family).clicked() {
+                    let _ = app.run("format.font", json!({"value": family}));
+                    ui.close();
+                }
+            }
+            if ui.button(tl!("Message's own font")).clicked() {
+                let _ = app.run("format.font", json!({"value": null}));
+                ui.close();
+            }
+        });
+    }
+    x += 96.0 + 8.0;
+    // The size.
+    let at = Rect::from_min_size(pos2(x, y - 12.0), vec2(56.0, 24.0));
+    let resp = select_pill(ui, at, "12", "size");
+    if enabled {
+        egui::Popup::menu(&resp).show(|ui| {
+            for size in [9, 10, 11, 12, 13, 14, 16, 18, 24, 36] {
+                if ui.button(size.to_string()).clicked() {
+                    let _ = app.run("format.size", json!({"size": size}));
+                    ui.close();
+                }
+            }
+        });
+    }
+    x += 56.0 + 10.0;
+    // The colour.
+    let at = Rect::from_min_size(pos2(x, y - 10.0), vec2(20.0, 20.0));
+    let resp = ui.interact(at, ui.scope_id().with("mac_text_color"), if enabled { Sense::click() } else { Sense::hover() });
+    ui.painter().rect(at, 4.0, Color32::BLACK, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    if enabled {
+        egui::Popup::menu(&resp).show(|ui| {
+            for (name, hex) in [
+                ("Black", "#000000"),
+                ("Red", "#d92d20"),
+                ("Orange", "#f79009"),
+                ("Green", "#17a34a"),
+                ("Blue", "#0a84ff"),
+                ("Purple", "#7a5af8"),
+                ("Grey", "#667085"),
+            ] {
+                if ui.button(name).clicked() {
+                    let _ = app.run("format.color", json!({"value": hex}));
+                    ui.close();
+                }
+            }
+        });
+    }
+    x += 20.0 + 10.0;
+    // Clear formatting.
+    let at = Rect::from_min_size(pos2(x, y - 14.0), vec2(28.0, 28.0));
+    if pill_button(app, ui, at, "clearFormatting", tl!("Clear All Formatting"), enabled, false, "format.clear").clicked() {
+        let _ = app.run("format.clear", json!({}));
+    }
+    x += 28.0 + 12.0;
+    // Bold, italic, underline; alignment; lists.
+    let groups: [&[(&str, &str, &str, serde_json::Value)]; 2] = [
+        &[
+            ("bold", tl!("Bold"), "format.bold", json!({})),
+            ("italic", tl!("Italic"), "format.italic", json!({})),
+            ("underline", tl!("Underline"), "format.underline", json!({})),
+        ],
+        &[
+            ("alignLeft", tl!("Align Left"), "format.align", json!({"value": "left"})),
+            ("alignCenter", tl!("Center"), "format.align", json!({"value": "center"})),
+            ("alignRight", tl!("Align Right"), "format.align", json!({"value": "right"})),
+        ],
+    ];
+    for group in groups {
+        let w = group.len() as f32 * PILL_BUTTON + 6.0;
+        capsule_square(ui, Rect::from_min_size(pos2(x, y - PILL_H / 2.0), vec2(w, PILL_H)));
+        let mut bx = x + 3.0;
+        for (icon, tip, command, params) in group {
+            let at = Rect::from_min_size(pos2(bx, y - PILL_BUTTON / 2.0), vec2(PILL_BUTTON, PILL_BUTTON));
+            if pill_button(app, ui, at, icon, tip, enabled, false, &format!("{command}.{icon}")).clicked() {
+                let _ = app.run(command, params.clone());
+            }
+            bx += PILL_BUTTON;
         }
-        ui.painter().text(aa.center(), egui::Align2::CENTER_CENTER, "Aa", regular(15.0), t.icon);
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Format Text")));
+        x += w + 8.0;
+    }
+    let w = 52.0;
+    capsule_square(ui, Rect::from_min_size(pos2(x, y - PILL_H / 2.0), vec2(w, PILL_H)));
+    let at = Rect::from_min_size(pos2(x + 3.0, y - PILL_BUTTON / 2.0), vec2(w - 6.0, PILL_BUTTON));
+    let resp = pill_button(app, ui, at, "bullets", tl!("Bullets"), enabled, false, "format.lists");
+    let ink = if enabled { t.icon } else { t.text_disabled };
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(x + w - 13.0, y), vec2(11.0, 11.0)), "dropdown", ink, ink);
+    if enabled {
+        egui::Popup::menu(&resp).show(|ui| {
+            if ui.button(tl!("Bullets")).clicked() {
+                let _ = app.run("format.bullets", json!({}));
+                ui.close();
+            }
+            if ui.button(tl!("Numbering")).clicked() {
+                let _ = app.run("format.numbering", json!({}));
+                ui.close();
+            }
+        });
+    }
+}
+
+/// A group of formatting buttons: the capsule's quieter, squarer cousin.
+fn capsule_square(ui: &Ui, rect: Rect) {
+    let t = Tokens::get(ui.ctx());
+    ui.painter().rect(rect, 7.0, t.pill_quiet, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+}
+
+/// Over a message being written: the window's buttons at the left, in the middle capsules for
+/// the formatting, saving and attaching, and Send in a blue circle at the right.
+/// `window`: it is in a window of its own (the system draws its buttons). `can_save`: there is
+/// something to save.
+pub(crate) fn compose_bar(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, can_save: bool, state: &str) {
+    let t = Tokens::get(ui.ctx());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), COMPOSE_BAR_H), Sense::hover());
+    let top = if window.is_none() { 10 } else { 0 };
+    ui.painter().rect_filled(r, egui::CornerRadius { nw: top, ne: top, sw: 0, se: 0 }, bar_fill(&t));
+    ui.painter().line_segment(
+        [pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)],
+        Stroke::new(1.0, if t.dark { Color32::from_black_alpha(120) } else { t.border }),
+    );
+    if window.is_none() {
+        lights(app, ui, r);
+    }
+    let y = r.center().y - PILL_H / 2.0;
+    let cell = |x: f32| Rect::from_min_size(pos2(x, y + 1.0), vec2(PILL_BUTTON, PILL_BUTTON));
+
+    // The capsules, centred a little left of the middle as the reference has them.
+    let a_buttons: [(&str, &str, &str, bool); 4] = [
+        ("saveDraft", tl!("Save draft"), "compose.saveDraft", can_save),
+        ("discard", tl!("Discard"), "compose.discard", true),
+        ("popOut", tl!("Pop Out"), "compose.popOut", window.is_none()),
+        ("attach", tl!("Attach"), "ui.attach", true),
+    ];
+    let a_w = 6.0 + PILL_BUTTON * (a_buttons.len() as f32 + 1.0);
+    let b_w = 52.0;
+    let total = a_w + 8.0 + b_w;
+    let mut x = (r.center().x - 19.0 - total / 2.0).max(r.min.x + 90.0);
+    capsule(ui, Rect::from_min_size(pos2(x, y), vec2(a_w, PILL_H)));
+    let mut bx = x + 3.0;
+    // "Aa": the formatting tools, shown on demand.
+    {
+        let shown = formatting_shown(ui.ctx());
+        let resp = pill_button(app, ui, cell(bx), "", tl!("Format Text"), true, shown, "compose.formatting");
+        let ink = if shown { Color32::WHITE } else { t.icon };
+        ui.painter().text(cell(bx).center(), egui::Align2::CENTER_CENTER, "Aa", semibold(13.0), ink);
         if resp.clicked() {
             ui.data_mut(|d| d.insert_temp(formatting_id(), !shown));
         }
+        bx += PILL_BUTTON;
     }
-    // Whether it is saved, between Send and the buttons.
-    let from = later.max.x + 12.0;
-    paint_clipped(ui.painter(), pos2(from, r.center().y), (x - from - 8.0).max(0.0), state, regular(11.5), t.text_dim);
+    for (icon, tip, command, enabled) in a_buttons {
+        if !enabled && command == "compose.popOut" {
+            continue;
+        }
+        if pill_button(app, ui, cell(bx), icon, tip, enabled, false, command).clicked() && enabled {
+            let _ = app.run(command, json!({}));
+        }
+        bx += PILL_BUTTON;
+    }
+    x += a_w + 8.0;
+    // Send Later: a clock and the arrow that has its menu.
+    let at = Rect::from_min_size(pos2(x, y), vec2(b_w, PILL_H));
+    capsule(ui, at);
+    let enabled = app.enabled("compose.sendLater");
+    let ink = if enabled { t.icon } else { t.text_disabled };
+    icons::paint(ui.painter(), Rect::from_center_size(pos2(at.min.x + 17.0, at.center().y), vec2(16.0, 16.0)), "clock", ink, ink);
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(Rect::from_min_size(pos2(at.min.x + 28.0, at.min.y), vec2(20.0, PILL_H)))
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    crate::send_later::arrow(&mut child, app);
+
+    // Send, at the right.
+    let send = Rect::from_center_size(pos2(r.max.x - 14.0 - PILL_H / 2.0, r.center().y), vec2(PILL_H, PILL_H));
+    let can_send = app.enabled("compose.send");
+    ui.painter().circle_filled(send.center(), PILL_H / 2.0, if can_send { t.accent } else { t.accent.gamma_multiply(0.45) });
+    app.hit.add("composeSend", 0, send);
+    // An arrow up, in white.
+    {
+        let c = send.center();
+        let white = Stroke::new(1.6, Color32::WHITE);
+        ui.painter().line_segment([pos2(c.x, c.y + 5.0), pos2(c.x, c.y - 5.0)], white);
+        ui.painter().add(egui::Shape::line(vec![pos2(c.x - 4.5, c.y - 0.5), pos2(c.x, c.y - 5.0), pos2(c.x + 4.5, c.y - 0.5)], white));
+    }
+    if pill_button(app, ui, send, "", tl!("Send"), can_send, false, "compose.send").clicked() && can_send {
+        let _ = app.run("compose.send", json!({}));
+    }
+    // Whether it is saved, after the buttons.
+    let from = r.min.x + 90.0;
+    paint_clipped(ui.painter(), pos2(from, r.center().y), (x - from - 16.0).max(0.0), state, regular(11.0), t.text_dim);
 }
 
 #[cfg(test)]
