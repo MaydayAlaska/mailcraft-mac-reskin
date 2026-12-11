@@ -627,14 +627,14 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                     let tag_room = if external { warnings::external_tag_width(ui, &t) + TAG_GAP } else { 0.0 };
                     let has_address = !m.from.name.is_empty();
                     let looks_like_address = mailcraft_model::confusables::as_seen(&m.from.name, 1_000).contains('@');
-                    let name = egui::RichText::new(m.from.display().to_string()).font(semibold(13.0)).color(if looks_like_address {
-                        t.orange
-                    } else {
-                        t.text
-                    });
+                    let name = egui::RichText::new(m.from.display().to_string())
+                        .font(semibold(if mac { 14.0 } else { 13.0 }))
+                        .color(if looks_like_address { t.orange } else { t.text });
                     let address_text = format!("<{}>", m.from.email);
-                    let name_width = ui.painter().layout_no_wrap(m.from.display().to_string(), semibold(13.0), t.text).size().x;
-                    let address_width = ui.painter().layout_no_wrap(address_text.clone(), regular(11.5), t.text_dim).size().x;
+                    let name_width =
+                        ui.painter().layout_no_wrap(m.from.display().to_string(), semibold(if mac { 14.0 } else { 13.0 }), t.text).size().x;
+                    let address_width =
+                        ui.painter().layout_no_wrap(address_text.clone(), regular(if mac { 13.0 } else { 11.5 }), t.text_dim).size().x;
                     let address_on_own_line = has_address && name_width + ADDRESS_GAP + address_width + tag_room > room;
 
                     let name_label = |fields: &mut select::Fields, ui: &mut Ui, width: f32| {
@@ -648,7 +648,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                             let width = (ui.available_width() - tag_room).max(0.0);
                             ui.scope(|ui| {
                                 ui.set_max_width(width);
-                                let address = egui::RichText::new(address_text).font(regular(11.5)).color(t.text_dim);
+                                let address = egui::RichText::new(address_text).font(regular(if mac { 13.0 } else { 11.5 })).color(t.text_dim);
                                 fields.add(ui, select::Field::Address, egui::Label::new(address).truncate());
                             });
                         }
@@ -686,20 +686,6 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                         });
                     });
                 }
-                if mac {
-                    let text = egui::RichText::new(subject).font(regular(13.0)).color(t.text);
-                    fields.add(ui, select::Field::Subject, egui::Label::new(text).wrap());
-                    // Where the message is kept.
-                    let folder = app.session.mailbox.folder(m.folder).map(|f| crate::nav::folder_label(&app.session.mailbox, f));
-                    ui.horizontal(|ui| {
-                        if let Some(folder) = folder {
-                            ui.label(egui::RichText::new(folder).font(regular(11.0)).color(t.text_dim));
-                        }
-                        if m.id != 0 {
-                            ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
-                        }
-                    });
-                }
                 // (`said` is the line in the interface language, with `{names}` still to fill.)
                 let mut line = |ui: &mut Ui, field: select::Field, said: &str, list: &[mailcraft_model::Address]| {
                     if !list.is_empty() {
@@ -718,6 +704,11 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                 line(ui, select::Field::Bcc, tl!("Bcc: {names}"), &m.bcc);
             });
         });
+        if mac {
+            ui.add_space(8.0);
+            fields.add(ui, select::Field::Subject, egui::Label::new(egui::RichText::new(subject).font(semibold(17.0)).color(t.text)).wrap());
+            ui.add_space(4.0);
+        }
         notes(app, ui, m, &t, pictures);
         attachments(app, ui, m, place, &t);
     });
