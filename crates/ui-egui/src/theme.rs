@@ -522,7 +522,7 @@ impl Tokens {
 
     /// The blue under a picked row of the Mac style's list.
     pub fn mac_pick_fill(self) -> Color32 {
-        if self.dark { c(0x0A, 0x55, 0xC4) } else { c(0x0A, 0x62, 0xD8) }
+        if self.dark { c(0x0A, 0x58, 0xCA) } else { c(0x00, 0x66, 0xFF) }
     }
 
     /// The Mac interface style over a palette of ours: neutral greys, a grey selection, no
@@ -533,19 +533,24 @@ impl Tokens {
         }
         let dark = base.dark;
         let pick = |light: Color32, night: Color32| if dark { night } else { light };
-        let sidebar = pick(c(0xEC, 0xE7, 0xEC), c(0x2B, 0x29, 0x2E));
-        let surface = pick(Color32::WHITE, c(0x23, 0x21, 0x26));
-        let bar = pick(Color32::WHITE, c(0x2E, 0x2C, 0x31));
-        let selected = pick(c(0xDB, 0xDA, 0xDC), c(0x47, 0x45, 0x4B));
-        let line = pick(c(0xE0, 0xDF, 0xE2), c(0x14, 0x13, 0x16));
-        let rule = pick(c(0xE4, 0xE4, 0xE6), c(0x3B, 0x39, 0x3F));
+        // The colours of the reference window (open-mail-app), light and dark.
+        let sidebar = pick(c(0xF1, 0xF1, 0xF4), c(0x23, 0x23, 0x25));
+        let surface = pick(Color32::WHITE, c(0x23, 0x23, 0x23));
+        let bar = pick(Color32::WHITE, c(0x23, 0x23, 0x23));
+        let lane = pick(Color32::WHITE, c(0x1E, 0x1E, 0x1E));
+        let selected = pick(c(0xDE, 0xDE, 0xE1), c(0x42, 0x42, 0x43));
+        let line = pick(c(0xE8, 0xE8, 0xE8), c(0x36, 0x36, 0x36));
+        let rule = line;
         Tokens {
             mac: true,
+            text: pick(c(0x1D, 0x1D, 0x1F), c(0xF5, 0xF5, 0xF7)),
+            text_dim: pick(c(0x51, 0x51, 0x54), c(0xA1, 0xA1, 0xA6)),
+            accent: pick(c(0x00, 0x66, 0xFF), c(0x0A, 0x84, 0xFF)),
             title_bar: bar,
             canvas: sidebar,
             panel: sidebar,
             status_bar: sidebar,
-            lane: surface,
+            lane,
             surface,
             border: line,
             border_faint: rule,
@@ -554,10 +559,10 @@ impl Tokens {
             selection_unfocused: selected,
             selection_edge: Color32::TRANSPARENT,
             selection_edge_unfocused: base.selection_edge_unfocused,
-            accent_soft: pick(c(0xD3, 0xD1, 0xD5), c(0x45, 0x43, 0x49)),
+            accent_soft: pick(c(0xDE, 0xDE, 0xE1), c(0x42, 0x42, 0x43)),
             accent_soft_text: base.text,
-            hover_nav: pick(c(0xDF, 0xDD, 0xE1), c(0x36, 0x34, 0x39)),
-            pill_quiet: pick(c(0xDC, 0xDA, 0xDF), c(0x3B, 0x39, 0x40)),
+            hover_nav: pick(c(0xE4, 0xE4, 0xE7), c(0x33, 0x33, 0x34)),
+            pill_quiet: pick(c(0xF2, 0xF2, 0xF2), c(0x2F, 0x2F, 0x2F)),
             field_edge: line,
             pane_rule: true,
             ..base

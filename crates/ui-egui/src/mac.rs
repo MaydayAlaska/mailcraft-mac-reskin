@@ -172,6 +172,33 @@ pub(crate) fn folder_name(f: &mailcraft_model::Folder, shown: String) -> String 
     }
 }
 
+/// The height of a capsule in the toolbar, and of the buttons in it.
+const PILL_H: f32 = 30.0;
+const PILL_BUTTON: f32 = 28.0;
+
+/// A capsule holding a group of toolbar buttons: the shape the reference window gives them.
+fn capsule(ui: &Ui, rect: Rect) {
+    let t = Tokens::get(ui.ctx());
+    ui.painter().rect(rect, rect.height() / 2.0, t.pill_quiet, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+}
+
+/// A button inside a capsule: round, with a wash under the pointer. `on` fills it with the
+/// accent (a flag set).
+fn pill_button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str, enabled: bool, on: bool, key: &str) -> egui::Response {
+    let t = Tokens::get(ui.ctx());
+    let resp = ui.interact(rect, ui.scope_id().with(("mac_button", key)), if enabled { Sense::click() } else { Sense::hover() });
+    app.hit.add("macToolbar", ribbon::hit_id(key), rect);
+    if on {
+        ui.painter().circle_filled(rect.center(), rect.height() / 2.0, t.accent);
+    } else if enabled && resp.hovered() {
+        ui.painter().rect_filled(rect.shrink2(vec2(0.0, 1.0)), rect.height() / 2.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
+    }
+    let ink = if on { Color32::WHITE } else if enabled { t.icon } else { t.text_disabled };
+    icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, ink, ink);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
+    resp.on_hover_text(tip)
+}
+
 /// The toolbar: what is done with a message, where to move it, and the search box.
 pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
@@ -179,72 +206,68 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
     egui::Panel::top("mac_toolbar")
         .exact_size(BAR_H)
         .show_separator_line(false)
-        .frame(egui::Frame::NONE.fill(t.title_bar).corner_radius(radius))
+        .frame(egui::Frame::NONE.fill(t.lane).corner_radius(radius))
         .show(ui, |ui| {
             let r = ui.max_rect();
             drags_window(app, ui, r, "mac_toolbar_drag");
-            ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
-            let search_w = (r.width() * 0.3).clamp(SEARCH_MIN, SEARCH_MAX).min((r.width() - 16.0).max(0.0));
-            let search = Rect::from_min_size(pos2(r.max.x - 10.0 - search_w, r.center().y - 14.0), vec2(search_w, 28.0));
-            let limit = search.min.x - 8.0;
-            let mut x = r.min.x + 10.0;
-            // (icon, tooltip, command, gap before it). Buttons that don't fit are left out.
-            let buttons = [
-                ("mail", tl!("Unread/Read"), "mail.toggleRead", 0.0),
-                ("compose", tl!("New Email"), "mail.new", 4.0),
-                ("archive", tl!("Archive"), "mail.archive", 20.0),
-                ("delete", tl!("Delete"), "mail.delete", 0.0),
-                ("junk", tl!("Junk"), "mail.junk", 0.0),
-                ("reply", tl!("Reply"), "mail.reply", 20.0),
-                ("replyAll", tl!("Reply All"), "mail.replyAll", 0.0),
-                ("forward", tl!("Forward"), "mail.forward", 0.0),
-                ("flag", tl!("Flag for follow-up"), "mail.toggleFlag", 12.0),
+            let search_w = (r.width() * 0.34).clamp(SEARCH_MIN, SEARCH_MAX).min((r.width() - 16.0).max(0.0));
+            let search = Rect::from_min_size(pos2(r.max.x - 18.0 - search_w, r.center().y - PILL_H / 2.0), vec2(search_w, PILL_H));
+            let limit = search.min.x - 12.0;
+            // The groups: (icon, tip, command) for each button of a capsule, with the capsule's
+            // extra room at its right for a menu arrow.
+            let groups: [&[(&str, &str, &str)]; 2] = [
+                &[("reply", tl!("Reply"), "mail.reply"), ("replyAll", tl!("Reply All"), "mail.replyAll"), ("forward", tl!("Forward"), "mail.forward")],
+                &[("archive", tl!("Archive"), "mail.archive"), ("delete", tl!("Delete"), "mail.delete"), ("junk", tl!("Junk"), "mail.junk")],
             ];
-            for (icon, tip, command, gap) in buttons {
-                x += gap;
-                if x + BUTTON.x > limit {
-                    return crate::chrome::search_box(app, ui, search);
+            const GAP: f32 = 6.0;
+            let widths: Vec<f32> = groups.iter().map(|g| g.len() as f32 * PILL_BUTTON + 6.0).collect();
+            let (move_w, flag_w) = (54.0, 64.0);
+            let total: f32 = widths.iter().sum::<f32>() + move_w + flag_w + GAP * 3.0;
+            let mut x = (r.min.x + (limit - r.min.x - total) / 2.0).max(r.min.x + 8.0);
+            let top = r.center().y - PILL_H / 2.0;
+            if x + total <= limit + 1.0 {
+                for (group, w) in groups.iter().zip(&widths) {
+                    capsule(ui, Rect::from_min_size(pos2(x, top), vec2(*w, PILL_H)));
+                    let mut bx = x + 3.0;
+                    for (icon, tip, command) in group.iter() {
+                        let at = Rect::from_min_size(pos2(bx, top + 1.0), vec2(PILL_BUTTON, PILL_BUTTON));
+                        let enabled = app.enabled(command);
+                        if pill_button(app, ui, at, icon, tip, enabled, false, command).clicked() {
+                            let _ = app.run(command, json!({}));
+                        }
+                        bx += PILL_BUTTON;
+                    }
+                    x += w + GAP;
                 }
-                let at = Rect::from_min_size(pos2(x, r.center().y - BUTTON.y / 2.0), BUTTON);
-                let enabled = app.enabled(command);
-                // A hairline in the middle of the room between two groups.
-                if gap >= 12.0 {
-                    let at = x - gap / 2.0;
-                    ui.painter().line_segment([pos2(at, r.center().y - 9.0), pos2(at, r.center().y + 9.0)], Stroke::new(1.0, t.border));
+                // Move to: the folder and a menu arrow, in a capsule of its own.
+                {
+                    let at = Rect::from_min_size(pos2(x, top), vec2(move_w, PILL_H));
+                    capsule(ui, at);
+                    let enabled = app.enabled("mail.move");
+                    let resp = pill_button(app, ui, at.shrink2(vec2(2.0, 1.0)), "folder", tl!("Move to…"), enabled, false, "mac.move");
+                    let ink = if enabled { t.icon } else { t.text_disabled };
+                    icons::paint(ui.painter(), Rect::from_center_size(pos2(at.max.x - 13.0, at.center().y), vec2(12.0, 12.0)), "dropdown", ink, ink);
+                    if enabled {
+                        egui::Popup::menu(&resp).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::MoveMessages));
+                    }
+                    x += move_w + GAP;
                 }
-                // The flag in its own orange.
-                let ink = if icon == "flag" { Tokens { icon: Color32::from_rgb(0xF2, 0x8C, 0x1B), ..t } } else { t };
-                let ctx = ui.ctx().clone();
-                let pressed = Tokens::scoped(&ctx, ink, || button(app, ui, at, icon, tip, enabled, command).clicked());
-                if pressed {
-                    let _ = app.run(command, json!({}));
-                }
-                x += BUTTON.x + 2.0;
-            }
-            if x + 18.0 <= limit {
-                let at = Rect::from_min_size(pos2(x - 2.0, r.center().y - BUTTON.y / 2.0), vec2(18.0, BUTTON.y));
-                let enabled = app.enabled("mail.toggleFlag");
-                let more = button(app, ui, at, "dropdown", tl!("Follow Up"), enabled, "mac.followUp");
-                if enabled {
-                    egui::Popup::menu(&more).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::FollowUp));
-                }
-                x += 26.0;
-            }
-            if x + MOVE_W <= limit {
-                let at = Rect::from_min_size(pos2(x, r.center().y - 14.0), vec2(MOVE_W, 28.0));
-                let enabled = app.enabled("mail.move");
-                let resp = ui.interact(at, ui.scope_id().with("mac_move"), if enabled { Sense::click() } else { Sense::hover() });
-                app.hit.add("macToolbar", ribbon::hit_id("mac.move"), at);
-                let fill = if enabled && resp.hovered() { t.hover } else { t.input };
-                ui.painter().rect(at, 6.0, fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-                let ink = if enabled { t.icon } else { t.text_disabled };
-                icons::paint(ui.painter(), Rect::from_center_size(pos2(at.min.x + 16.0, at.center().y), vec2(16.0, 16.0)), "folder", ink, ink);
-                paint_clipped(ui.painter(), pos2(at.min.x + 30.0, at.center().y), MOVE_W - 36.0, tl!("Move to…"), regular(12.5), ink);
-                if enabled {
-                    let config = egui::containers::menu::MenuConfig::default().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
-                    egui::Popup::menu(&resp)
-                        .close_behavior(config.close_behavior)
-                        .show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::MoveMessages));
+                // The flag, filled when it is set, with the follow-up menu at its side.
+                {
+                    let at = Rect::from_min_size(pos2(x, top), vec2(flag_w, PILL_H));
+                    capsule(ui, at);
+                    let enabled = app.enabled("mail.toggleFlag");
+                    let flagged = enabled
+                        && app.session.selected_alone_now().first().and_then(|id| app.session.mailbox.message(*id)).is_some_and(|m| m.flag == mailcraft_model::FlagStatus::Flagged);
+                    let button = Rect::from_min_size(pos2(at.min.x + 3.0, top + 1.0), vec2(PILL_BUTTON, PILL_BUTTON));
+                    if pill_button(app, ui, button, "flag", tl!("Flag for follow-up"), enabled, flagged, "mail.toggleFlag").clicked() {
+                        let _ = app.run("mail.toggleFlag", json!({}));
+                    }
+                    let more = Rect::from_min_size(pos2(at.min.x + 33.0, top + 1.0), vec2(PILL_BUTTON - 2.0, PILL_BUTTON));
+                    let resp = pill_button(app, ui, more, "dropdown", tl!("Follow Up"), enabled, false, "mac.followUp");
+                    if enabled {
+                        egui::Popup::menu(&resp).show(|ui| ribbon::menu_contents(ui, app, ribbon::Menu::FollowUp));
+                    }
                 }
             }
             crate::chrome::search_box(app, ui, search);
@@ -257,17 +280,13 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), BAR_H), Sense::hover());
     drags_window(app, ui, r, "mac_header_drag");
-    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
 
     let folder = app.session.view.folder;
     let title = {
         let mb = &app.session.mailbox;
         match (mailcraft_engine::unified::of(&app.session), mb.folder(folder)) {
             (Some(kind), _) => crate::nav::unified_name(kind).to_string(),
-            (None, Some(f)) => match mb.account(f.account) {
-                Some(a) => format!("{} — {}", crate::nav::folder_name(f), crate::nav::account_label(a)),
-                None => crate::nav::folder_name(f).to_string(),
-            },
+            (None, Some(f)) => crate::nav::folder_name(f).to_string(),
             (None, None) => tl!("Mailbox").to_string(),
         }
     };
@@ -275,24 +294,22 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
     let held = counts.folder(folder);
     let (total, unread) = (held.total, held.unread);
     let messages = crate::i18n::fmt(&tln!(total, "{n} message", "{n} messages"), &[("n", &total.to_string())]);
-    let said = if unread == 0 {
-        messages
-    } else {
-        format!("{messages}, {}", crate::i18n::fmt(&tln!(unread, "{n} unread", "{n} unread"), &[("n", &unread.to_string())]))
-    };
+    let _ = unread;
+    let said = messages;
 
-    let filter_at = Rect::from_center_size(pos2(r.max.x - 28.0, r.center().y), vec2(30.0, 28.0));
-    let width = (filter_at.min.x - r.min.x - 22.0).max(0.0);
-    paint_clipped(ui.painter(), pos2(r.min.x + 14.0, r.min.y + 19.0), width, &title, semibold(13.5), t.text);
+    // At the right: a capsule with the filter and the other list settings, then New Email in a
+    // circle of its own.
+    let compose_at = Rect::from_center_size(pos2(r.max.x - 22.0, r.center().y), vec2(PILL_H, PILL_H));
+    let capsule_at = Rect::from_min_size(pos2(compose_at.min.x - 4.0 - 64.0, r.center().y - PILL_H / 2.0), vec2(64.0, PILL_H));
+    let width = (capsule_at.min.x - r.min.x - 22.0).max(0.0);
+    paint_clipped(ui.painter(), pos2(r.min.x + 14.0, r.min.y + 20.0), width, &title, semibold(13.0), t.text);
     paint_clipped(ui.painter(), pos2(r.min.x + 14.0, r.min.y + 35.0), width, &said, regular(11.0), t.text_dim);
 
     let filter = app.session.view.filter;
-    let resp = ui.interact(filter_at, ui.scope_id().with("mac_filter"), Sense::click()).on_hover_text(tl!("Filter and Sort"));
+    capsule(ui, capsule_at);
+    let filter_at = Rect::from_min_size(pos2(capsule_at.min.x + 3.0, capsule_at.min.y + 1.0), vec2(PILL_BUTTON, PILL_BUTTON));
+    let resp = pill_button(app, ui, filter_at, "filter", tl!("Filter and Sort"), true, filter != Filter::All, "mac.filter");
     app.hit.add("listSort", 0, filter_at);
-    if resp.hovered() || filter != Filter::All {
-        ui.painter().rect_filled(filter_at, 6.0, if filter != Filter::All { t.checked } else { t.hover });
-    }
-    icons::paint(ui.painter(), Rect::from_center_size(filter_at.center(), vec2(18.0, 18.0)), "filter", t.icon, t.accent);
     let sort = app.session.view.sort;
     egui::Popup::menu(&resp).show(|ui| {
         ui.set_min_width(180.0);
@@ -305,6 +322,11 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
         }
         ui.separator();
         crate::widgets::mi(ui, app, "Reverse Sort", "view.reverseSort", json!({}));
+    });
+    let more_at = Rect::from_min_size(pos2(filter_at.max.x, filter_at.min.y), vec2(PILL_BUTTON, PILL_BUTTON));
+    let more = pill_button(app, ui, more_at, "more", tl!("More"), true, false, "mac.more");
+    egui::Popup::menu(&more).show(|ui| {
+        ui.set_min_width(180.0);
         let conv = app.session.view.conversations;
         crate::widgets::mi_check(ui, app, "Show as Conversations", conv, "view.conversations", json!({}));
         ui.separator();
@@ -323,6 +345,11 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
         crate::widgets::mi(ui, app, "Tasks", "view.tasks", json!({}));
         crate::widgets::mi(ui, app, "Options", "ui.backstage", json!({"value": true, "page": "options"}));
     });
+    ui.painter().circle(compose_at.center(), PILL_H / 2.0, t.pill_quiet, Stroke::new(1.0, t.border));
+    let enabled = app.enabled("mail.new");
+    if pill_button(app, ui, compose_at, "compose", tl!("New Email"), enabled, false, "mail.new").clicked() {
+        let _ = app.run("mail.new", json!({}));
+    }
 }
 
 /// The bottom corners of a bar along the window's foot.
