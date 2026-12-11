@@ -217,7 +217,8 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
             let limit = search.min.x - 12.0;
             // The groups: (icon, tip, command) for each button of a capsule, with the capsule's
             // extra room at its right for a menu arrow.
-            let groups: [&[(&str, &str, &str)]; 2] = [
+            let groups: [&[(&str, &str, &str)]; 3] = [
+                &[("mail", tl!("Unread/Read"), "mail.toggleRead")],
                 &[
                     ("reply", tl!("Reply"), "mail.reply"),
                     ("replyAll", tl!("Reply All"), "mail.replyAll"),
@@ -228,7 +229,7 @@ pub(crate) fn toolbar(app: &mut MailApp, ui: &mut Ui) {
             const GAP: f32 = 6.0;
             let widths: Vec<f32> = groups.iter().map(|g| g.len() as f32 * PILL_BUTTON + 6.0).collect();
             let (move_w, flag_w) = (54.0, 64.0);
-            let total: f32 = widths.iter().sum::<f32>() + move_w + flag_w + GAP * 3.0;
+            let total: f32 = widths.iter().sum::<f32>() + move_w + flag_w + GAP * 4.0;
             let mut x = (r.min.x + (limit - r.min.x - total) / 2.0).max(r.min.x + 8.0);
             let top = r.center().y - PILL_H / 2.0;
             if x + total <= limit + 1.0 {
@@ -298,7 +299,10 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
         let mb = &app.session.mailbox;
         match (mailcraft_engine::unified::of(&app.session), mb.folder(folder)) {
             (Some(kind), _) => crate::nav::unified_name(kind).to_string(),
-            (None, Some(f)) => crate::nav::folder_name(f).to_string(),
+            (None, Some(f)) => match mb.account(f.account) {
+                Some(a) => format!("{} — {}", crate::nav::folder_name(f), crate::nav::account_label(a)),
+                None => crate::nav::folder_name(f).to_string(),
+            },
             (None, None) => tl!("Mailbox").to_string(),
         }
     };
@@ -306,8 +310,11 @@ pub(crate) fn list_header(app: &mut MailApp, ui: &mut Ui) {
     let held = counts.folder(folder);
     let (total, unread) = (held.total, held.unread);
     let messages = crate::i18n::fmt(&tln!(total, "{n} message", "{n} messages"), &[("n", &total.to_string())]);
-    let _ = unread;
-    let said = messages;
+    let said = if unread == 0 {
+        messages
+    } else {
+        format!("{messages}, {}", crate::i18n::fmt(&tln!(unread, "{n} unread", "{n} unread"), &[("n", &unread.to_string())]))
+    };
 
     // At the right: a capsule with the filter and the other list settings, then New Email in a
     // circle of its own.
@@ -463,9 +470,6 @@ fn lights(app: &mut MailApp, ui: &mut Ui, bar: Rect) {
     }
 }
 
-/// The height of the strip of formatting tools of a message being written.
-pub(crate) const FORMAT_BAR_H: f32 = 42.0;
-
 /// The reference's `--border-subtle` over the window: 9 % of white on the dark one, of black on the light one.
 pub(crate) fn subtle_rule(t: &Tokens) -> Color32 {
     if t.dark { Color32::from_rgb(0x32, 0x32, 0x32) } else { Color32::from_rgb(0xE8, 0xE8, 0xE8) }
@@ -496,132 +500,6 @@ pub(crate) fn select_pill(ui: &mut Ui, at: Rect, text: &str, key: &str, font: f3
         ));
     }
     resp
-}
-
-/// The formatting tools of a message being written, in the strip "Aa" shows: the font and its
-/// size, the colour, bold, italic and underline, the alignment and the lists. They run the same
-/// commands as the ribbon's.
-pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), FORMAT_BAR_H), Sense::hover());
-    ui.painter().rect_filled(r, 0.0, if t.dark { Color32::from_rgb(0x39, 0x39, 0x39) } else { Color32::from_rgb(0xEE, 0xEE, 0xEF) });
-    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
-    let enabled = app.enabled("format.bold");
-    let y = r.center().y;
-    let mut x = r.min.x + 14.0;
-    // The font.
-    let w = select_width(ui, "Helvetica", 12.0, 0.0);
-    let at = Rect::from_min_size(pos2(x, y - 11.0), vec2(w, 22.0));
-    let resp = select_pill(ui, at, "Helvetica", "font", 12.0);
-    if enabled {
-        egui::Popup::menu(&resp).show(|ui| {
-            for family in ["Helvetica", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana"] {
-                if ui.button(family).clicked() {
-                    let _ = app.run("format.font", json!({"value": family}));
-                    ui.close();
-                }
-            }
-            if ui.button(tl!("Message's own font")).clicked() {
-                let _ = app.run("format.font", json!({"value": null}));
-                ui.close();
-            }
-        });
-    }
-    x += w + 6.0;
-    // The size.
-    let w = select_width(ui, "12", 12.0, 0.0);
-    let at = Rect::from_min_size(pos2(x, y - 11.0), vec2(w, 22.0));
-    let resp = select_pill(ui, at, "12", "size", 12.0);
-    if enabled {
-        egui::Popup::menu(&resp).show(|ui| {
-            for size in [9, 10, 11, 12, 13, 14, 16, 18, 24, 36] {
-                if ui.button(size.to_string()).clicked() {
-                    let _ = app.run("format.size", json!({"size": size}));
-                    ui.close();
-                }
-            }
-        });
-    }
-    x += w + 6.0;
-    // The colour.
-    let at = Rect::from_min_size(pos2(x, y - 10.0), vec2(20.0, 20.0));
-    let resp = ui.interact(at, ui.scope_id().with("mac_text_color"), if enabled { Sense::click() } else { Sense::hover() });
-    ui.painter().rect(at, 4.0, Color32::BLACK, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-    if enabled {
-        egui::Popup::menu(&resp).show(|ui| {
-            for (name, hex) in [
-                ("Black", "#000000"),
-                ("Red", "#d92d20"),
-                ("Orange", "#f79009"),
-                ("Green", "#17a34a"),
-                ("Blue", "#0a84ff"),
-                ("Purple", "#7a5af8"),
-                ("Grey", "#667085"),
-            ] {
-                if ui.button(name).clicked() {
-                    let _ = app.run("format.color", json!({"value": hex}));
-                    ui.close();
-                }
-            }
-        });
-    }
-    x += 20.0 + 6.0;
-    // Clear formatting.
-    let at = Rect::from_min_size(pos2(x, y - 14.0), vec2(28.0, 28.0));
-    if pill_button(app, ui, at, "clearFormatting", tl!("Clear All Formatting"), enabled, false, "format.clear").clicked() {
-        let _ = app.run("format.clear", json!({}));
-    }
-    x += 28.0 + 6.0;
-    // Bold, italic, underline; alignment; lists.
-    let groups: [&[(&str, &str, &str, serde_json::Value)]; 2] = [
-        &[
-            ("bold", tl!("Bold"), "format.bold", json!({})),
-            ("italic", tl!("Italic"), "format.italic", json!({})),
-            ("underline", tl!("Underline"), "format.underline", json!({})),
-        ],
-        &[
-            ("alignLeft", tl!("Align Left"), "format.align", json!({"value": "left"})),
-            ("alignCenter", tl!("Center"), "format.align", json!({"value": "center"})),
-            ("alignRight", tl!("Align Right"), "format.align", json!({"value": "right"})),
-        ],
-    ];
-    for group in groups {
-        let w = group.len() as f32 * PILL_BUTTON + 6.0;
-        capsule_square(ui, Rect::from_min_size(pos2(x, y - PILL_H / 2.0), vec2(w, PILL_H)));
-        let mut bx = x + 3.0;
-        for (icon, tip, command, params) in group {
-            let at = Rect::from_min_size(pos2(bx, y - PILL_BUTTON / 2.0), vec2(PILL_BUTTON, PILL_BUTTON));
-            if pill_button(app, ui, at, icon, tip, enabled, false, &format!("{command}.{icon}")).clicked() {
-                let _ = app.run(command, params.clone());
-            }
-            bx += PILL_BUTTON;
-        }
-        x += w + 6.0;
-    }
-    let w = 52.0;
-    capsule_square(ui, Rect::from_min_size(pos2(x, y - PILL_H / 2.0), vec2(w, PILL_H)));
-    let at = Rect::from_min_size(pos2(x + 3.0, y - PILL_BUTTON / 2.0), vec2(w - 6.0, PILL_BUTTON));
-    let resp = pill_button(app, ui, at, "bullets", tl!("Bullets"), enabled, false, "format.lists");
-    let ink = if enabled { t.icon } else { t.text_disabled };
-    icons::paint(ui.painter(), Rect::from_center_size(pos2(x + w - 13.0, y), vec2(11.0, 11.0)), "dropdown", ink, ink);
-    if enabled {
-        egui::Popup::menu(&resp).show(|ui| {
-            if ui.button(tl!("Bullets")).clicked() {
-                let _ = app.run("format.bullets", json!({}));
-                ui.close();
-            }
-            if ui.button(tl!("Numbering")).clicked() {
-                let _ = app.run("format.numbering", json!({}));
-                ui.close();
-            }
-        });
-    }
-}
-
-/// A group of formatting buttons: the capsule's quieter, squarer cousin.
-fn capsule_square(ui: &Ui, rect: Rect) {
-    let t = Tokens::get(ui.ctx());
-    ui.painter().rect(rect, 7.0, t.pill_quiet, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
 }
 
 /// Over a message being written: the window's buttons at the left, in the middle capsules for

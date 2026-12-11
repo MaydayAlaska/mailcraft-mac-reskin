@@ -695,6 +695,18 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
                         });
                     });
                 }
+                if mac {
+                    // Where the message is kept.
+                    let folder = app.session.mailbox.folder(m.folder).map(|f| crate::nav::folder_label(&app.session.mailbox, f));
+                    ui.horizontal(|ui| {
+                        if let Some(folder) = folder {
+                            ui.label(egui::RichText::new(folder).font(regular(11.0)).color(t.text_dim));
+                        }
+                        if m.id != 0 {
+                            ui.push_id(("react", m.id), |ui| react::button(app, ui, m));
+                        }
+                    });
+                }
                 // (`said` is the line in the interface language, with `{names}` still to fill.)
                 let mut line = |ui: &mut Ui, field: select::Field, said: &str, list: &[mailcraft_model::Address]| {
                     if !list.is_empty() {

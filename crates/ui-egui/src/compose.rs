@@ -71,18 +71,6 @@ fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
         let said = format!("{label}:");
         paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &said, regular(13.0), t.text_dim);
         ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, crate::mac::subtle_rule(&t)));
-        if label == tl!("To") {
-            // The round button at the row's end: it checks the names written.
-            let at = Rect::from_center_size(pos2(r.max.x - 16.0 - 10.0, r.center().y), vec2(20.0, 20.0));
-            let resp = ui.interact(at, ui.scope_id().with("mac_add_contact"), Sense::click());
-            ui.painter().circle_filled(at.center(), 10.0, if resp.hovered() { t.accent } else { t.pressed });
-            let ink = if resp.hovered() { egui::Color32::WHITE } else { t.text_dim };
-            icons::paint(ui.painter(), Rect::from_center_size(at.center(), vec2(12.0, 12.0)), "plus", ink, ink);
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Check Names")));
-            if resp.on_hover_text(tl!("Check Names")).clicked() {
-                ui.data_mut(|d| d.insert_temp(egui::Id::unique("mac_check_names"), true));
-            }
-        }
         return Rect::from_min_max(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.min.y), pos2(r.max.x - 44.0, r.max.y));
     }
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
@@ -387,9 +375,6 @@ pub(crate) fn show_in(app: &mut MailApp, ui: &mut Ui, window: Option<u64>, keybo
         header(app, ui, &c, focus_to);
     }
 
-    if t.mac && crate::mac::formatting_shown(ui.ctx()) {
-        crate::mac::format_bar(app, ui);
-    }
     signing_line(app, ui, &c);
     encryption_line(app, ui);
 
@@ -796,9 +781,6 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     }
     subject_field(app, ui, subject, &c.subject, label_width);
     if t.mac {
-        if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("mac_check_names"))).unwrap_or(false) {
-            let _ = app.run("compose.checkNames", json!({}));
-        }
         mac_from_row(app, ui, c);
     }
 }
