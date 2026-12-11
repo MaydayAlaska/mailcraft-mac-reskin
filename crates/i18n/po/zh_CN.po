@@ -12665,6 +12665,11 @@ msgid "No message is being read there"
 msgstr "该处没有正在读取的邮件"
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "No message selected"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/senders.rs
 #, fuzzy
 msgid "No messages in this folder."

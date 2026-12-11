@@ -183,6 +183,11 @@ pub fn show(app: &mut MailApp, ui: &mut Ui) {
     }
     let Some(m) = showing.and_then(|id| app.session.mailbox.messages.get(&id).cloned()) else {
         let r = ui.available_rect_before_wrap();
+        // The Mac style says it in words alone, in the muted colour, in the middle.
+        if t.mac {
+            ui.painter().text(r.center(), Align2::CENTER_CENTER, tl!("No message selected"), regular(13.0), t.text_dim);
+            return;
+        }
         icons::paint(
             ui.painter(),
             Rect::from_center_size(pos2(r.center().x, r.min.y + r.height() * 0.38), vec2(56.0, 56.0)),

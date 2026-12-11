@@ -12295,6 +12295,11 @@ msgid "No message is being read there"
 msgstr "Er wordt daar geen bericht gelezen"
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+msgid "No message selected"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/senders.rs
 #, fuzzy
 msgid "No messages in this folder."
