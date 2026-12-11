@@ -26497,6 +26497,11 @@ msgstr[2] "i jeszcze {n}, obecnie niescalonych"
 msgid "arrived {date}"
 msgstr "dotarła {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

@@ -26435,6 +26435,11 @@ msgstr[1] "ve {n} tane daha, şimdi birleştirilmedi"
 msgid "arrived {date}"
 msgstr "{date} tarihinde geldi"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

@@ -610,7 +610,11 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = vec2(0.0, 1.0);
-                let when = crate::dates::header_label(m.date, app.session.offset_at(m.date), app.session.prefs.twelve_hour);
+                let when = if mac {
+                    crate::dates::mac_header_label(m.date, app.session.offset_at(m.date), app.session.prefs.twelve_hour)
+                } else {
+                    crate::dates::header_label(m.date, app.session.offset_at(m.date), app.session.prefs.twelve_hour)
+                };
                 // The date at the right; the name and address get what is left, cut short when
                 // the pane is narrow rather than run under the date (#630). A pane too narrow
                 // for both puts the date on a line of its own.

@@ -468,7 +468,12 @@ fn lights(app: &mut MailApp, ui: &mut Ui, bar: Rect) {
 }
 
 /// The height of the strip of formatting tools of a message being written.
-pub(crate) const FORMAT_BAR_H: f32 = 44.0;
+pub(crate) const FORMAT_BAR_H: f32 = 43.0;
+
+/// The reference's `--border-subtle` over the window: 9 % of white on the dark one, of black on the light one.
+pub(crate) fn subtle_rule(t: &Tokens) -> Color32 {
+    if t.dark { Color32::from_rgb(0x32, 0x32, 0x32) } else { Color32::from_rgb(0xE8, 0xE8, 0xE8) }
+}
 
 /// A pill with a label and the blue selection arrows at its end; the clicks are the caller's.
 fn select_pill(ui: &mut Ui, at: Rect, text: &str, key: &str) -> egui::Response {

@@ -152,6 +152,13 @@ pub fn header_label(ts: Timestamp, offset_minutes: i32, twelve_hour: bool) -> St
     date::header_label(&dated(), day(t.date), t.hour, t.minute, twelve_hour)
 }
 
+/// The date line of an open message in the Mac style, as the reference writes it: `10 December
+/// 2026 at 21:42` (the day before the month where the language puts it so).
+pub fn mac_header_label(ts: Timestamp, offset_minutes: i32, twelve_hour: bool) -> String {
+    let t = DateTime::from_timestamp(ts, offset_minutes);
+    format!("{} {} {}", long_without_weekday(t.date), tl!("at"), clock(t, twelve_hour))
+}
+
 /// A length of time: `30 minutes`, `1 hour`, `1.5 hours`, `2 days`.
 pub fn duration(minutes: i64) -> String {
     date::duration(&dated(), minutes)

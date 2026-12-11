@@ -25097,6 +25097,11 @@ msgstr[1] "und {n} weitere Personen, jetzt nicht zusammengeführt"
 msgid "arrived {date}"
 msgstr "eingetroffen {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

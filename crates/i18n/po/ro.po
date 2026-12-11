@@ -26491,6 +26491,11 @@ msgstr[2] "și încă {n}, neîmbinate acum"
 msgid "arrived {date}"
 msgstr "sosit {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

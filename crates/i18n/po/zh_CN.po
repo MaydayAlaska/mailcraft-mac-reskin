@@ -26362,6 +26362,11 @@ msgstr[0] "还有 {n} 项，本次未合并"
 msgid "arrived {date}"
 msgstr "{date} 到达"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

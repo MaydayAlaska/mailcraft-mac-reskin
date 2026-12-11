@@ -6937,7 +6937,7 @@ msgstr "Filtra attività"
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Filter and Sort"
-msgstr ""
+msgstr "Filtra e ordina"
 
 #. command label, interface, ribbon, ribbon location
 #: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -8962,7 +8962,7 @@ msgstr "Includi il messaggio originale nella risposta"
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Incoming"
-msgstr ""
+msgstr "In arrivo"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -11014,7 +11014,7 @@ msgstr "Maiuscole/minuscole"
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Maximize"
-msgstr ""
+msgstr "Ingrandisci"
 
 #. date and time
 #: crates/i18n/src/date.rs
@@ -11137,7 +11137,7 @@ msgstr "Messaggio inviato."
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Message's own font"
-msgstr ""
+msgstr "Font del messaggio"
 
 #. interface, ribbon, ribbon location
 #: crates/engine/src/cmd/view.rs crates/engine/src/cmd/view/display.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs
@@ -17806,7 +17806,7 @@ msgstr "Posta inviata"
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Sent Mail"
-msgstr ""
+msgstr "Inviati"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -19376,7 +19376,7 @@ msgstr "L'oggetto contiene"
 #. interface
 #: crates/ui-egui/src/compose.rs
 msgid "Subject of the message"
-msgstr ""
+msgstr "Oggetto del messaggio"
 
 #. name
 #: crates/ui-egui/src/forms.rs
@@ -24703,7 +24703,7 @@ msgstr "Si desidera partecipare? Iscriversi in #11"
 #. interface
 #: crates/ui-egui/src/mac.rs
 msgid "Wastebasket"
-msgstr ""
+msgstr "Cestino"
 
 #. interface
 #: crates/ui-egui/src/forms.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/signatures.rs
@@ -26375,6 +26375,11 @@ msgstr[1] "e altri {n}, non uniti ora"
 msgid "arrived {date}"
 msgstr "arrivato {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr "alle"
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
@@ -27154,7 +27159,7 @@ msgstr "il mio indirizzo non è in A"
 #. interface
 #: crates/ui-egui/src/compose.rs
 msgid "name@example.com"
-msgstr ""
+msgstr "nome@esempio.com"
 
 #. why a command can't run
 #: crates/engine/src/gmail.rs

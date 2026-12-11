@@ -70,8 +70,8 @@ fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), MAC_ROW_H), Sense::hover());
         let said = format!("{label}:");
         paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &said, regular(13.0), t.text_dim);
-        ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
-        return Rect::from_min_max(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.min.y + 4.0), pos2(r.max.x - 44.0, r.max.y - 4.0));
+        ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, crate::mac::subtle_rule(&t)));
+        return Rect::from_min_max(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.min.y), pos2(r.max.x - 44.0, r.max.y));
     }
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
     let end = r.max.x - 12.0;
@@ -82,14 +82,15 @@ fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
 }
 
 /// The Mac style's rows: their height and the column the labels stand in.
-const MAC_ROW_H: f32 = 40.0;
+/// The reference's rows: 8 px above and below a 20 px line, and a 1 px rule.
+const MAC_ROW_H: f32 = 37.0;
 const MAC_LABEL_W: f32 = 70.0;
 
 /// The Mac style's From and Signature row: each a pill with the selection arrows at its end.
 fn mac_from_row(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
     let t = Tokens::get(ui.ctx());
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), MAC_ROW_H + 4.0), Sense::hover());
-    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, t.border));
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 39.0), Sense::hover());
+    ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, crate::mac::subtle_rule(&t)));
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &format!("{}:", tl!("From")), regular(13.0), t.text_dim);
     let current = from_list::current(&app.session.mailbox, c.account, &c.from);
     let pill = |ui: &mut Ui, at: Rect, text: &str, key: &str| -> egui::Response {

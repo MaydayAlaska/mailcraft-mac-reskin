@@ -25773,6 +25773,11 @@ msgstr[1] "et {n} autres, non fusionnés pour l'instant"
 msgid "arrived {date}"
 msgstr "arrivé {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

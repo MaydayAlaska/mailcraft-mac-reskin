@@ -26400,6 +26400,11 @@ msgstr[1] "y {n} más, no combinados ahora"
 msgid "arrived {date}"
 msgstr "llegó {date}"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy

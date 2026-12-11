@@ -26367,6 +26367,11 @@ msgstr[0] "他 {n} 件 (現在は統合されていません)"
 msgid "arrived {date}"
 msgstr "{date} に到着"
 
+#. interface
+#: crates/ui-egui/src/dates.rs
+msgid "at"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
