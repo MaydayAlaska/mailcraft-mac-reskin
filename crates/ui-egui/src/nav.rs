@@ -1266,7 +1266,8 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         sheet(ui.painter(), ui.max_rect(), &t);
         if t.mac {
             if app.integrated_titlebar || crate::mac::own_chrome(app) {
-                ui.add_space(crate::chrome::MAC_TITLE_BAR);
+                crate::mac::sidebar_toggle(app, ui);
+                ui.add_space(crate::mac::BAR_H - 4.0);
             }
         } else {
             module_foot(app, ui);

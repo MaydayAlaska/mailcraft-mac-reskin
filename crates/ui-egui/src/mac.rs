@@ -14,13 +14,12 @@ use crate::theme::{Tokens, paint_clipped, regular, semibold};
 use crate::{MailApp, icons, ribbon};
 
 /// The toolbar's and the list header's height, one line across the window.
-const BAR_H: f32 = 52.0;
+pub(crate) const BAR_H: f32 = 52.0;
 const BUTTON: egui::Vec2 = egui::vec2(32.0, 30.0);
 /// The least room the search box keeps at the toolbar's right.
 const SEARCH_MIN: f32 = 220.0;
 const SEARCH_MAX: f32 = 340.0;
-/// The room "Move to" takes.
-const MOVE_W: f32 = 130.0;
+
 
 /// Whether the window is drawn the Mac way now: the owner chose it and Mail is in front.
 pub(crate) fn in_use(app: &MailApp) -> bool {
@@ -197,6 +196,18 @@ fn pill_button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str
     icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(16.0, 16.0)), icon, ink, ink);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
     resp.on_hover_text(tip)
+}
+
+/// At the top right of the folder pane, level with the window's buttons: the round button that
+/// puts the pane away.
+pub(crate) fn sidebar_toggle(app: &mut MailApp, ui: &mut Ui) {
+    let t = Tokens::get(ui.ctx());
+    let pane = ui.max_rect();
+    let at = Rect::from_min_size(pos2(pane.max.x - 14.0 - PILL_H, pane.min.y + (BAR_H - PILL_H) / 2.0), vec2(PILL_H, PILL_H));
+    ui.painter().circle(at.center(), PILL_H / 2.0, t.pill_quiet, Stroke::new(1.0, t.border));
+    if pill_button(app, ui, at, "folderPane", tl!("Hide the folder pane"), true, false, "mac.sidebar").clicked() {
+        let _ = app.run("view.folderPane", json!({"value": false}));
+    }
 }
 
 /// The toolbar: what is done with a message, where to move it, and the search box.
