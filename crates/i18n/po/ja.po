@@ -3801,7 +3801,7 @@ msgid "Check Calendar Connection"
 msgstr "予定表の接続確認"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Check Names"
 msgstr "名前の確認"

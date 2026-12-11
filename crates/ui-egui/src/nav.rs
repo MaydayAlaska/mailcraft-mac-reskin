@@ -22,6 +22,13 @@ const RAIL_PITCH: f32 = 48.0;
 
 /// A folder's row.
 const ROW_H: f32 = 24.0;
+/// The Mac style's folder rows (the reference's `sidebar-item`) and its section titles.
+const MAC_ROW_H: f32 = 28.0;
+
+/// The height of a folder's row.
+fn folder_row_h(mac: bool) -> f32 {
+    if mac { MAC_ROW_H } else { ROW_H }
+}
 /// Folder names and counts are 9 pt, the Favorites and account headings 11 pt.
 const NAME_SIZE: f32 = 12.0;
 const HEADING_SIZE: f32 = 14.667;
@@ -459,7 +466,7 @@ fn heading(app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, height: f32, text
         pos2(r.min.x + NAME_LEFT, y),
         (name_end - r.min.x - NAME_LEFT - room).max(0.0),
         name,
-        if t.mac { crate::theme::semibold(11.5) } else { regular(HEADING_SIZE) },
+        if t.mac { crate::theme::semibold(11.0) } else { regular(HEADING_SIZE) },
         if t.mac { t.text_dim } else { t.text },
     );
     if let Some(color) = color {
@@ -751,7 +758,7 @@ fn folder_row(app: &mut MailApp, ui: &mut Ui, f: &Folder, depth: usize, has_chil
     // Dragged up or down among the folders beside it, or among the Favorites kept here (#1514).
     let favorite_row = key == "fav";
     let movable = if favorite_row { f.favorite && !from_outlook } else { !mailcraft_model::leads(f) };
-    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), folder_row_h(t.mac)), Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with((key, f.id)), if movable { Sense::click_and_drag() } else { Sense::click() });
     app.hit.add("folder", f.id, r);
     if movable {
@@ -1267,7 +1274,7 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
         if t.mac {
             if app.integrated_titlebar || crate::mac::own_chrome(app) {
                 crate::mac::sidebar_toggle(app, ui);
-                ui.add_space(crate::mac::BAR_H - 4.0);
+                ui.add_space(crate::mac::BAR_H - 7.0);
             }
         } else {
             module_foot(app, ui);
@@ -1337,7 +1344,11 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             let pane_top = ui.cursor().min.y;
             let mut first = true;
             let mut head = |app: &mut MailApp, ui: &mut Ui, id: Id, name: &str, folded: Count| {
-                if std::mem::take(&mut first) {
+                if t.mac {
+                    // 10 px above the title, its 11 px line, 4 below; a block starts 2 px lower.
+                    let lead = if std::mem::take(&mut first) { 0.0 } else { 2.0 };
+                    heading(app, ui, id, name, 29.0 + lead, 17.7 + lead, false, movable.contains(&id), folded)
+                } else if std::mem::take(&mut first) {
                     heading(app, ui, id, name, ROW_H, 7.5, false, movable.contains(&id), folded)
                 } else {
                     heading(app, ui, id, name, 2.0 * ROW_H, 34.5, true, movable.contains(&id), folded)
@@ -1413,8 +1424,8 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                     // folders), but is still known where it is.
                     let top = ui.cursor().min.y;
                     let clip = ui.clip_rect();
-                    if !gmail && (top > clip.max.y || top + ROW_H < clip.min.y) {
-                        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
+                    if !gmail && (top > clip.max.y || top + folder_row_h(t.mac) < clip.min.y) {
+                        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), folder_row_h(t.mac)), Sense::hover());
                         app.hit.add("folder", f.id, r);
                         continue;
                     }

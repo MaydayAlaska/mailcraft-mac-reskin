@@ -3474,7 +3474,7 @@ msgid "Check Calendar Connection"
 msgstr "Vérifier la connexion du calendrier"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
 msgid "Check Names"
 msgstr "Vérifier les noms"
 

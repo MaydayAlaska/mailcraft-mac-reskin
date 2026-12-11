@@ -175,11 +175,7 @@ fn pill_button(app: &mut MailApp, ui: &mut Ui, rect: Rect, icon: &str, tip: &str
     if on {
         ui.painter().circle_filled(rect.center(), rect.height() / 2.0, t.accent);
     } else if enabled && resp.hovered() {
-        ui.painter().rect_filled(
-            rect.shrink2(vec2(0.0, 1.0)),
-            rect.height() / 2.0,
-            if resp.is_pointer_button_down_on() { t.pressed } else { t.hover },
-        );
+        ui.painter().rect_filled(rect.shrink2(vec2(0.0, 2.0)), 12.0, if resp.is_pointer_button_down_on() { t.pressed } else { t.hover });
     }
     let ink = if on {
         Color32::WHITE
@@ -468,26 +464,35 @@ fn lights(app: &mut MailApp, ui: &mut Ui, bar: Rect) {
 }
 
 /// The height of the strip of formatting tools of a message being written.
-pub(crate) const FORMAT_BAR_H: f32 = 43.0;
+pub(crate) const FORMAT_BAR_H: f32 = 42.0;
 
 /// The reference's `--border-subtle` over the window: 9 % of white on the dark one, of black on the light one.
 pub(crate) fn subtle_rule(t: &Tokens) -> Color32 {
     if t.dark { Color32::from_rgb(0x32, 0x32, 0x32) } else { Color32::from_rgb(0xE8, 0xE8, 0xE8) }
 }
 
-/// A pill with a label and the blue selection arrows at its end; the clicks are the caller's.
-fn select_pill(ui: &mut Ui, at: Rect, text: &str, key: &str) -> egui::Response {
+/// The width of a pill (the reference's `mac-select`): 10 px before the label, 8 after it, the
+/// 17 px blue box and 4 px after that; at least `least`.
+pub(crate) fn select_width(ui: &Ui, text: &str, font: f32, least: f32) -> f32 {
+    let t = Tokens::get(ui.ctx());
+    (ui.painter().layout_no_wrap(text.to_owned(), regular(font), t.text).size().x + 10.0 + 8.0 + 17.0 + 4.0).max(least)
+}
+
+/// A pill with a label and the blue selection arrows at its end, as the reference draws its
+/// selects: `at` is as wide as [`select_width`] says and `height` high (24, or 22 in the
+/// formatting strip); the clicks are the caller's.
+pub(crate) fn select_pill(ui: &mut Ui, at: Rect, text: &str, key: &str, font: f32) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let resp = ui.interact(at, ui.scope_id().with(("mac_select", key)), Sense::click());
     ui.painter().rect(at, 6.0, if resp.hovered() { t.hover } else { t.pill_quiet }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-    paint_clipped(ui.painter(), pos2(at.min.x + 8.0, at.center().y), at.width() - 30.0, text, regular(12.5), t.text);
-    let knob = Rect::from_center_size(pos2(at.max.x - 12.0, at.center().y), vec2(14.0, 16.0));
+    paint_clipped(ui.painter(), pos2(at.min.x + 10.0, at.center().y), at.width() - 10.0 - 8.0 - 17.0 - 4.0, text, regular(font), t.text);
+    let knob = Rect::from_center_size(pos2(at.max.x - 4.0 - 8.5, at.center().y), vec2(17.0, 17.0));
     ui.painter().rect_filled(knob, 4.0, t.accent);
     let (cx, cy) = (knob.center().x, knob.center().y);
     for dir in [-1.0_f32, 1.0] {
         ui.painter().add(egui::Shape::line(
-            vec![pos2(cx - 2.0, cy + dir * 1.3), pos2(cx, cy + dir * 3.5), pos2(cx + 2.0, cy + dir * 1.3)],
-            Stroke::new(1.1, Color32::WHITE),
+            vec![pos2(cx - 2.5, cy + dir * 1.5), pos2(cx, cy + dir * 4.0), pos2(cx + 2.5, cy + dir * 1.5)],
+            Stroke::new(1.2, Color32::WHITE),
         ));
     }
     resp
@@ -505,8 +510,9 @@ pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
     let y = r.center().y;
     let mut x = r.min.x + 14.0;
     // The font.
-    let at = Rect::from_min_size(pos2(x, y - 12.0), vec2(96.0, 24.0));
-    let resp = select_pill(ui, at, "Helvetica", "font");
+    let w = select_width(ui, "Helvetica", 12.0, 0.0);
+    let at = Rect::from_min_size(pos2(x, y - 11.0), vec2(w, 22.0));
+    let resp = select_pill(ui, at, "Helvetica", "font", 12.0);
     if enabled {
         egui::Popup::menu(&resp).show(|ui| {
             for family in ["Helvetica", "Arial", "Georgia", "Times New Roman", "Courier New", "Verdana"] {
@@ -521,10 +527,11 @@ pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
             }
         });
     }
-    x += 96.0 + 8.0;
+    x += w + 6.0;
     // The size.
-    let at = Rect::from_min_size(pos2(x, y - 12.0), vec2(56.0, 24.0));
-    let resp = select_pill(ui, at, "12", "size");
+    let w = select_width(ui, "12", 12.0, 0.0);
+    let at = Rect::from_min_size(pos2(x, y - 11.0), vec2(w, 22.0));
+    let resp = select_pill(ui, at, "12", "size", 12.0);
     if enabled {
         egui::Popup::menu(&resp).show(|ui| {
             for size in [9, 10, 11, 12, 13, 14, 16, 18, 24, 36] {
@@ -535,7 +542,7 @@ pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
             }
         });
     }
-    x += 56.0 + 10.0;
+    x += w + 6.0;
     // The colour.
     let at = Rect::from_min_size(pos2(x, y - 10.0), vec2(20.0, 20.0));
     let resp = ui.interact(at, ui.scope_id().with("mac_text_color"), if enabled { Sense::click() } else { Sense::hover() });
@@ -558,13 +565,13 @@ pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
             }
         });
     }
-    x += 20.0 + 10.0;
+    x += 20.0 + 6.0;
     // Clear formatting.
     let at = Rect::from_min_size(pos2(x, y - 14.0), vec2(28.0, 28.0));
     if pill_button(app, ui, at, "clearFormatting", tl!("Clear All Formatting"), enabled, false, "format.clear").clicked() {
         let _ = app.run("format.clear", json!({}));
     }
-    x += 28.0 + 12.0;
+    x += 28.0 + 6.0;
     // Bold, italic, underline; alignment; lists.
     let groups: [&[(&str, &str, &str, serde_json::Value)]; 2] = [
         &[
@@ -589,7 +596,7 @@ pub(crate) fn format_bar(app: &mut MailApp, ui: &mut Ui) {
             }
             bx += PILL_BUTTON;
         }
-        x += w + 8.0;
+        x += w + 6.0;
     }
     let w = 52.0;
     capsule_square(ui, Rect::from_min_size(pos2(x, y - PILL_H / 2.0), vec2(w, PILL_H)));

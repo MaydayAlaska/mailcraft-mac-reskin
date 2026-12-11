@@ -3819,7 +3819,7 @@ msgid "Check Calendar Connection"
 msgstr "Preveri povezavo koledarja"
 
 #. command label, interface
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Check Names"
 msgstr "Preveri imena"

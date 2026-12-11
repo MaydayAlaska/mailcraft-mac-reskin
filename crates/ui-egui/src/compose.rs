@@ -71,6 +71,18 @@ fn line(ui: &mut Ui, label: &str, label_width: f32) -> Rect {
         let said = format!("{label}:");
         paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &said, regular(13.0), t.text_dim);
         ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, crate::mac::subtle_rule(&t)));
+        if label == tl!("To") {
+            // The round button at the row's end: it checks the names written.
+            let at = Rect::from_center_size(pos2(r.max.x - 16.0 - 10.0, r.center().y), vec2(20.0, 20.0));
+            let resp = ui.interact(at, ui.scope_id().with("mac_add_contact"), Sense::click());
+            ui.painter().circle_filled(at.center(), 10.0, if resp.hovered() { t.accent } else { t.pressed });
+            let ink = if resp.hovered() { egui::Color32::WHITE } else { t.text_dim };
+            icons::paint(ui.painter(), Rect::from_center_size(at.center(), vec2(12.0, 12.0)), "plus", ink, ink);
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Check Names")));
+            if resp.on_hover_text(tl!("Check Names")).clicked() {
+                ui.data_mut(|d| d.insert_temp(egui::Id::unique("mac_check_names"), true));
+            }
+        }
         return Rect::from_min_max(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.min.y), pos2(r.max.x - 44.0, r.max.y));
     }
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::hover());
@@ -93,23 +105,9 @@ fn mac_from_row(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
     ui.painter().line_segment([pos2(r.min.x, r.max.y - 0.5), pos2(r.max.x, r.max.y - 0.5)], Stroke::new(1.0, crate::mac::subtle_rule(&t)));
     paint_clipped(ui.painter(), pos2(r.min.x + 16.0, r.center().y), MAC_LABEL_W - 8.0, &format!("{}:", tl!("From")), regular(13.0), t.text_dim);
     let current = from_list::current(&app.session.mailbox, c.account, &c.from);
-    let pill = |ui: &mut Ui, at: Rect, text: &str, key: &str| -> egui::Response {
-        let resp = ui.interact(at, ui.scope_id().with(("mac_pill", key)), Sense::click());
-        ui.painter().rect(at, 6.0, if resp.hovered() { t.hover } else { t.pill_quiet }, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
-        paint_clipped(ui.painter(), pos2(at.min.x + 10.0, at.center().y), at.width() - 40.0, text, regular(13.0), t.text);
-        let knob = Rect::from_center_size(pos2(at.max.x - 14.0, at.center().y), vec2(16.0, 18.0));
-        ui.painter().rect_filled(knob, 4.0, t.accent);
-        let (cx, cy) = (knob.center().x, knob.center().y);
-        for dir in [-1.0_f32, 1.0] {
-            let white = Stroke::new(1.2, egui::Color32::WHITE);
-            ui.painter()
-                .add(egui::Shape::line(vec![pos2(cx - 2.5, cy + dir * 1.5), pos2(cx, cy + dir * 4.0), pos2(cx + 2.5, cy + dir * 1.5)], white));
-        }
-        resp
-    };
-    let from_w = (ui.painter().layout_no_wrap(current.clone(), regular(13.0), t.text).size().x + 48.0).min(r.width() * 0.5);
+    let from_w = crate::mac::select_width(ui, &current, 12.5, 150.0).min(r.width() * 0.5);
     let from_at = Rect::from_min_size(pos2(r.min.x + 16.0 + MAC_LABEL_W, r.center().y - 12.0), vec2(from_w, 24.0));
-    let from = pill(ui, from_at, &current, "from");
+    let from = crate::mac::select_pill(ui, from_at, &current, "from", 12.5);
     app.hit.add("composeFrom", 0, from_at);
     if from_list::has_choice(&app.session.mailbox) {
         let choices = from_list::choices(&app.session.mailbox);
@@ -129,8 +127,9 @@ fn mac_from_row(app: &mut MailApp, ui: &mut Ui, c: &Shown) {
     let label_w = ui.painter().layout_no_wrap(label.clone(), regular(13.0), t.text_dim).size().x;
     paint_clipped(ui.painter(), pos2(label_at, r.center().y), label_w + 4.0, &label, regular(13.0), t.text_dim);
     let name = app.session.compose.as_ref().and_then(|c| c.signature.as_ref()).map(|s| s.name.clone()).unwrap_or_else(|| tl!("None").to_string());
-    let sig_at = Rect::from_min_size(pos2(label_at + label_w + 12.0, r.center().y - 12.0), vec2(150.0, 24.0));
-    let sig = pill(ui, sig_at, &name, "signature");
+    let sig_at =
+        Rect::from_min_size(pos2(label_at + label_w + 12.0, r.center().y - 12.0), vec2(crate::mac::select_width(ui, &name, 12.5, 150.0), 24.0));
+    let sig = crate::mac::select_pill(ui, sig_at, &name, "signature", 12.5);
     egui::Popup::menu(&sig)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| crate::ribbon::menu_contents(ui, app, crate::ribbon::Menu::Signature));
@@ -797,6 +796,9 @@ fn header_fields(app: &mut MailApp, ui: &mut Ui, c: &Shown, focus_to: bool) {
     }
     subject_field(app, ui, subject, &c.subject, label_width);
     if t.mac {
+        if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique("mac_check_names"))).unwrap_or(false) {
+            let _ = app.run("compose.checkNames", json!({}));
+        }
         mac_from_row(app, ui, c);
     }
 }
