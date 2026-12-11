@@ -3706,6 +3706,15 @@ impl MailApp {
             "ui.interfaceStyle" => match s("value") {
                 Some(v @ ("classic" | "mac")) => {
                     self.ui.mac_interface = v == "mac";
+                    // The reference's panes: 224 and 336 wide, unless the owner has moved them.
+                    if self.ui.mac_interface {
+                        if (self.ui.folder_pane_width - 230.0).abs() < 0.5 {
+                            self.ui.folder_pane_width = 224.0;
+                        }
+                        if (self.ui.list_width - 380.0).abs() < 0.5 {
+                            self.ui.list_width = 336.0;
+                        }
+                    }
                     Ok(json!({"value": v}))
                 }
                 _ => Err("`value` is classic or mac".into()),

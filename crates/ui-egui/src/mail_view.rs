@@ -231,6 +231,34 @@ fn shown_preview_lines(asked: u8, mac: bool) -> u8 {
     if mac && asked == 1 { 2 } else { asked.min(3) }
 }
 
+/// Where a row's lines stand: the classic ones above, and the Mac style's, which are the
+/// reference's: 9 px above, a 13 px sender line of 1.4, the subject's 12.5 px, the preview's 12 px
+/// lines of 1.35, 9 px below and a 2 px gap.
+struct Metrics {
+    sender_y: f32,
+    subject_y: f32,
+    preview_top: f32,
+    pitch: f32,
+    text: f32,
+}
+
+fn metrics(mac: bool) -> Metrics {
+    if mac {
+        Metrics { sender_y: 18.1, subject_y: 37.0, preview_top: 47.7, pitch: 16.2, text: 12.0 }
+    } else {
+        Metrics { sender_y: SENDER_Y, subject_y: SUBJECT_Y, preview_top: PREVIEW_TOP, pitch: PREVIEW_PITCH, text: LIST_TEXT }
+    }
+}
+
+/// A row's height by the lines of preview it shows.
+fn row_height_in(preview_lines: u8, mac: bool) -> f32 {
+    if mac {
+        let m = metrics(true);
+        return m.preview_top + f32::from(preview_lines.min(3)) * m.pitch + 9.0 + 2.0;
+    }
+    row_height(preview_lines)
+}
+
 fn row_height(preview_lines: u8) -> f32 {
     match preview_lines.min(3) {
         0 => ROW_H - PREVIEW_FIRST,
@@ -715,7 +743,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     let rows = app.session.rows();
     let one_line = app.session.prefs.one_line || in_columns;
     // The rows of a search on the server keep the height the preview lines ask for.
-    let server_h = if in_columns { ONE_LINE_H } else { row_height(shown_preview_lines(app.session.prefs.preview_lines, t.mac)) };
+    let server_h = if in_columns { ONE_LINE_H } else { row_height_in(shown_preview_lines(app.session.prefs.preview_lines, t.mac), t.mac) };
     let row_h = if one_line { ONE_LINE_H } else { server_h };
     let row_h = row_h - row_tightening(app.session.prefs.tight_spacing, t.dense, one_line);
     // Below the local results of a search: More results on the server, and what came (R6.2).
@@ -1157,8 +1185,9 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let read_resp = read_switch(ui, strip, "msg_read");
     app.hit.add("messageRead", row.id, strip);
     let one = app.session.prefs.one_line || in_columns;
-    let line1 = if one { rect.center().y } else { rect.min.y + SENDER_Y };
-    let line2 = if one { rect.center().y } else { rect.min.y + SUBJECT_Y };
+    let metrics = metrics(Tokens::get(ui.ctx()).mac);
+    let line1 = if one { rect.center().y } else { rect.min.y + metrics.sender_y };
+    let line2 = if one { rect.center().y } else { rect.min.y + metrics.subject_y };
     // With tighter spacing a row's lines move up by half of what it gave up (`view.density`), and
     // in a dense look by half of what that takes too.
     let lines = if one { 0 } else { shown_preview_lines(app.session.prefs.preview_lines, t.mac) };
@@ -1491,7 +1520,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     let label = if t.mac { crate::dates::mac_list_label } else { crate::dates::list_label };
     let date = label(mailcraft_engine::list::when(&m), app.session.now(), app.session.offset_at(m.date), app.session.prefs.twelve_hour);
     let (date_font, date_color) = match (unread, overdue) {
-        _ if t.mac => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text_dim }),
+        _ if t.mac => (regular(11.5), if overdue { ink(t.overdue) } else { t.text_dim }),
         (true, false) => (semibold(LIST_TEXT), t.text),
         (true, true) => (semibold(LIST_TEXT), ink(t.overdue)),
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
@@ -1590,7 +1619,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         if one { plan_tags(p, &labels, labels_more, x - 4.0 - size_room - tail_after - (left + ONE_LINE_SENDER_MIN)) } else { TagPlan::default() };
     // (The Mac style has every sender heavier, a size down; the dot says what is unread.)
     let who_font = if t.mac {
-        semibold(SENDER_TEXT - 2.0)
+        semibold(13.0)
     } else if unread {
         semibold(SENDER_TEXT)
     } else {
@@ -1620,7 +1649,8 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // size of a conversation: at the right of the preview's first line, under the time, before
     // the time when no preview is shown or there is nothing to preview (so they move down with
     // the subject, #1657), or before the marks in a single line.
-    let preview_y = rect.min.y + PREVIEW_TOP + PREVIEW_PITCH / 2.0 + 0.5;
+    let metrics = metrics(t.mac);
+    let preview_y = rect.min.y + metrics.preview_top + metrics.pitch / 2.0 + 0.5;
     let tail_on_subject = preview_lines == 0 || nothing_said;
     let (mut sx, tail_y) = if one {
         (x, line1)
@@ -1685,7 +1715,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         subject_end = subject_end.min(time_end - 18.0);
     }
     let (sfont, scolor) = match (unread, overdue) {
-        _ if t.mac => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
+        _ if t.mac => (semibold(12.5), if overdue { ink(t.overdue) } else { t.text }),
         (true, false) => (semibold(LIST_TEXT), t.text),
         (true, true) => (semibold(LIST_TEXT), ink(t.overdue)),
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
@@ -1699,7 +1729,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         && preview_end - left > 4.0
     {
         let format =
-            egui::text::TextFormat { font_id: regular(LIST_TEXT), color: t.text_dim, line_height: Some(PREVIEW_PITCH), ..Default::default() };
+            egui::text::TextFormat { font_id: regular(metrics.text), color: t.text_dim, line_height: Some(metrics.pitch), ..Default::default() };
         let mut job = egui::text::LayoutJob::default();
         job.append(said, 0.0, format);
         job.wrap = egui::text::TextWrapping {
@@ -1714,7 +1744,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         // lines: in a row short enough the preview would lose its lower part, and while the lines
         // ease up after a body arrives it would run past the row's line.
         let clip = Rect::from_min_max(pos2(left, rect.min.y), pos2(preview_end, row_bottom)).intersect(p.clip_rect());
-        p.with_clip_rect(clip).galley(pos2(left, rect.min.y + PREVIEW_TOP), galley, t.text_dim);
+        p.with_clip_rect(clip).galley(pos2(left, rect.min.y + metrics.preview_top), galley, t.text_dim);
     }
 }
 
